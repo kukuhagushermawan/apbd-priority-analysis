@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FIRST_COMPARABLE_YEAR, pct, points, rupiah } from "../lib/calc.ts";
 import { apiQuery, countMatching, filterQuery, type FilterValue, type RegionKey } from "./filters.ts";
+import type { Transfer } from "./options.ts";
 import { Filters, type FilterOptions } from "./Filters.tsx";
 import { FUNCTION_COLORS, FunctionLegend, Section, SharesTable, StackedShares, Status, TrendLine, useApi } from "./shared.tsx";
 import { setQuery } from "./url.ts";
@@ -12,7 +13,9 @@ type Year = {
   functions: { code: number; name: string; amount: number; share: number }[];
 };
 
-export function Ringkasan({ initial, options, regionKeys }: { initial: FilterValue; options: FilterOptions; regionKeys: RegionKey[] }) {
+export function Ringkasan({ initial, options, regionKeys, transfers }: {
+  initial: FilterValue; options: FilterOptions; regionKeys: RegionKey[]; transfers: Record<number, Transfer>;
+}) {
   const [f, setF] = useState(initial);
   const lastYear = options.years.at(-1)!;
   useEffect(() => setQuery(filterQuery(f, lastYear)), [f, lastYear]);
@@ -26,13 +29,13 @@ export function Ringkasan({ initial, options, regionKeys }: { initial: FilterVal
         ? <p className="card" role="status">Tidak ada daerah yang cocok dengan pilihan ini. Ubah jenis daerah atau provinsi.</p>
         : <>
             <Status error={api.error} loading={api.loading} hasData={!!api.data} retry={api.retry} />
-            {api.data && !api.error && <div aria-busy={api.loading} style={{ opacity: api.loading ? 0.6 : 1 }}><Hasil years={api.data} f={f} options={options} /></div>}
+            {api.data && !api.error && <div aria-busy={api.loading} style={{ opacity: api.loading ? 0.6 : 1 }}><Hasil years={api.data} f={f} options={options} transfer={transfers[f.year]} /></div>}
           </>}
     </>
   );
 }
 
-function Hasil({ years, f, options }: { years: Year[]; f: FilterValue; options: FilterOptions }) {
+function Hasil({ years, f, options, transfer }: { years: Year[]; f: FilterValue; options: FilterOptions; transfer: Transfer }) {
   const present = years.filter((y) => y.regionCount > 0);
   const cur = years.find((y) => y.year === f.year), prev = years.find((y) => y.year === f.year - 1);
   const fnIndex = options.functions.findIndex((x) => x.code === f.fn);
@@ -70,7 +73,7 @@ function Hasil({ years, f, options }: { years: Year[]; f: FilterValue; options: 
       )}
       {cur.regionCount > 1 && (
         <p className="note" style={{ marginTop: 16 }}>
-          Total ini menjumlahkan anggaran beberapa daerah, jadi dana yang dianggarkan satu daerah lalu diteruskan ke daerah lain terhitung dua kali. Secara nasional, jumlahnya sekitar Rp46,6 triliun atau 3,7% dari total 2026.
+          Total ini menjumlahkan anggaran beberapa daerah, jadi dana yang dianggarkan satu daerah lalu diteruskan ke daerah lain terhitung dua kali. Secara nasional pada {f.year}, jumlahnya {rupiah(transfer.amount)} atau {pct(transfer.share)} dari total belanja semua daerah.
         </p>
       )}
 

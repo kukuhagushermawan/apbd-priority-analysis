@@ -46,9 +46,12 @@ class DataError(Exception):
 
 def _rows(path, sheet):
     wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
-    if sheet not in wb.sheetnames:
-        raise DataError(f"{path.name}: sheet '{sheet}' tidak ada")
-    return list(wb[sheet].iter_rows(values_only=True))
+    try:
+        if sheet not in wb.sheetnames:
+            raise DataError(f"{path.name}: sheet '{sheet}' tidak ada")
+        return list(wb[sheet].iter_rows(values_only=True))
+    finally:
+        wb.close()  # mode read_only membiarkan berkas terbuka; di Windows berkas jadi terkunci
 
 
 def _header(rows, names, path):

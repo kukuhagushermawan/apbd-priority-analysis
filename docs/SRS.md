@@ -403,7 +403,9 @@ Porsi acuan 2026 (%):
 
 Semua nilai ini diuji otomatis di `tests/test_build.py` dan `web/test/calc.test.ts`.
 
-**Pemeriksaan dengan sumber kedua.** Berkas 2023–2026 juga punya sheet berbentuk baris yang tidak dipakai oleh pengolahan data. Pada 19 Desember 2026, seluruh 78.624 nilai belanja tahun-tahun itu dicocokkan dengan sheet tersebut, dan tidak ada selisih di atas Rp1. Data 2022 tidak punya sheet kedua, jadi hanya dicocokkan dengan totalnya di ringkasan.
+**Pemeriksaan dengan sumber kedua.** Berkas 2023–2026 juga punya sheet berbentuk baris yang tidak dipakai oleh pengolahan data. `python src/check_sources.py` mencocokkan 93.912 nilai tahun-tahun itu dengan sheet tersebut: 78.624 nilai belanja dan 15.288 nilai akun ringkasan. Tidak ada selisih di atas Rp1. Pemeriksaan ini juga berjalan di `tests/test_sources.py`. Data 2022 tidak punya sheet kedua, jadi hanya dicocokkan dengan totalnya di ringkasan.
+
+**Pemeriksaan isi `apbd.json`.** `tests/test_apbd_data.py` mencocokkan setiap angka di `web/data/apbd.json` dengan berkas mentah, serta sidik SHA-256 setiap sumber. Karena semua halaman membaca berkas ini, angka di halaman 1–6 berasal dari nilai yang sudah dicocokkan.
 
 ### 8.2 Uji perilaku
 
@@ -418,7 +420,7 @@ Semua nilai ini diuji otomatis di `tests/test_build.py` dan `web/test/calc.test.
 | TC-26 | Tautan dengan pilihan dibuka di jendela baru | Tampilan sama | Abel | ✅ halaman 4, 6 |
 | TC-27 | Klik kotak 2023 di halaman 2 | Penjelasan tampil, tanpa daftar daerah | Abel | |
 | TC-28 | Buka Provinsi Papua Selatan | "Data mulai 2023", tanpa kesalahan | Abel | |
-| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | |
+| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | ✅ halaman 4 |
 
 ### 8.3 Uji pengguna
 
@@ -452,7 +454,7 @@ Catat berhasil atau tidak, lamanya, dan bagian yang membingungkan.
 
 1. Data menunjukkan anggaran, bukan belanja yang benar-benar terjadi.
 2. Tanggal cetak berbeda tiap tahun, dan berkas tidak menyebut apakah anggarannya murni atau perubahan.
-3. Penyebab perubahan besar 2022→2023 masih dugaan tim.
+3. Penyebab perubahan besar 2022→2023 adalah dugaan kuat tim (lihat K3 di PRD), belum dikonfirmasi dokumen resmi.
 4. Tiga perubahan tahunan cukup untuk menggambarkan perilaku rata-rata, tetapi tidak untuk perilaku satu daerah.
 5. Kesalahan simulasi hanya 2–7% lebih kecil daripada anggapan porsi tetap. Manfaat utamanya adalah menunjukkan bidang yang cenderung dipertahankan atau dipotong.
 6. Simulasi menganggap keputusan 2027 mengikuti pola 2024–2026. Aturan baru bisa mengubahnya.

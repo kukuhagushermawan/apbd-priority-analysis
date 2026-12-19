@@ -26,11 +26,18 @@ npm run dev                            # http://localhost:3000
 cd web && npm test && npm run build
 ```
 
+Tes Python juga mencocokkan setiap angka di `web/data/apbd.json` dengan berkas mentah. Untuk mencocokkan data dengan sheet kedua di berkas 2023–2026 secara terpisah:
+
+```bash
+.venv/bin/python src/check_sources.py   # mencetak jumlah nilai yang dicocokkan dan selisihnya
+```
+
 ## Isi repositori
 
 | Lokasi | Isi | Penanggung jawab |
 |---|---|---|
 | `src/apbd_data.py` | Membaca dan memeriksa berkas Excel | Kukuh |
+| `src/check_sources.py` | Mencocokkan data dengan sheet kedua | Kukuh |
 | `src/build.py` | Respons anggaran, backtest, kelompok daerah | Jose |
 | `web/lib/calc.ts` | Rumus porsi, pergeseran, dan simulasi | Jose |
 | `web/lib/data.ts` | Satu-satunya pembaca data untuk web | Jose |

@@ -67,6 +67,23 @@ class TestRawFiles(unittest.TestCase):
             raw = (apbd_data.RAW / str(s["year"]) / s["file"]).read_bytes()
             self.assertEqual(hashlib.sha256(raw).hexdigest(), s["sha256"], s["file"])
 
+    def test_every_dashboard_value_matches_raw_files(self):
+        # Semua halaman membaca apbd.json, jadi angka di sini = angka di layar
+        built = json.loads((ROOT / "web" / "data" / "apbd.json").read_text(encoding="utf-8"))
+        b = self.budget.set_index(["region", "year", "function", "type"]).amount
+        s = self.summary.set_index(["region", "year"])
+        functions, checked = [f["code"] for f in built["functions"]], 0
+        for r in built["regions"]:
+            for year, y in r["years"].items():
+                for i, f in enumerate(functions):
+                    for j, t in enumerate(built["types"]):
+                        self.assertAlmostEqual(y["b"][i][j], b[(r["code"], int(year), f, t)], delta=0.01)
+                        checked += 1
+                for k, acc in enumerate(apbd_data.ACCOUNTS):
+                    self.assertAlmostEqual(y["s"][k], s.loc[(r["code"], int(year)), acc], delta=0.01)
+                    checked += 1
+        self.assertEqual(checked, (542 + 4 * 546) * (36 + len(apbd_data.ACCOUNTS)))
+
 
 class TestChecks(unittest.TestCase):
     def test_stated_count_must_match(self):  # DR-06

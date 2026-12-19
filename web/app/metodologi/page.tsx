@@ -33,6 +33,13 @@ const kabkota = data.regions.filter((r) => kindOf(r.type) === "kabkota");
 const growth = (column: number) => (sum(kabkota.map((r) => r.years[BASE_YEAR].s[column])) / sum(kabkota.map((r) => r.years[BASE_YEAR - 1].s[column])) - 1) * 100;
 const decimal = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+// Bukti untuk K4: tahun yang kedua berkasnya dicetak pada tanggal berbeda.
+// Totalnya tetap sama (diperiksa saat build), jadi anggaran tidak berubah di antara kedua tanggal itu.
+const printedApart = data.years.flatMap((year) => {
+  const [fungsi, ringkas] = data.sources.filter((s) => s.year === year);
+  return fungsi && ringkas && fungsi.printed !== ringkas.printed ? [{ year, fungsi: fungsi.printed, ringkas: ringkas.printed }] : [];
+});
+
 // Contoh hitungan memakai satuan dan desimal yang sama, agar hasilnya cocok bila dihitung ulang
 const two = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const billion = (v: number) => `Rp${decimal.format(v / 1e9)} miliar`;
@@ -74,8 +81,8 @@ export default function Page() {
           <dt>Pemekaran Papua</dt>
           <dd>Empat provinsi baru (Papua Selatan, Papua Tengah, Papua Pegunungan, dan Papua Barat Daya) punya data mulai 2023. Kode 26 kabupaten dan kota di sana berubah, dan kami sudah menyambungkan data 2022-nya. Anggaran Provinsi Papua dan Papua Barat turun tajam pada 2023 karena pemekaran ini.</dd>
 
-          <dt>Tahap anggaran tidak diketahui</dt>
-          <dd>Berkas sumber tidak menyebut apakah isinya APBD murni atau APBD perubahan. Tanggal cetaknya juga berbeda tiap tahun, seperti pada tabel sumber di bawah.</dd>
+          <dt>Tahap anggaran belum pasti</dt>
+          <dd>Berkas sumber tidak menyebut apakah isinya APBD murni atau APBD perubahan, dan tanggal cetaknya berbeda tiap tahun. Ada satu petunjuk. {printedApart.map((p) => `Pada ${p.year}, berkas ringkas dicetak ${p.ringkas}, sedangkan berkas fungsi ${p.fungsi}. `).join("")}Meski tanggalnya berjauhan, total belanja setiap daerah di kedua berkas tetap sama. Jadi, anggaran tidak berubah selama berbulan-bulan itu, sedangkan APBD perubahan biasanya baru disahkan menjelang akhir tahun. Kemungkinan besar data ini adalah APBD murni, tetapi hal ini belum bisa dipastikan.</dd>
         </dl>
       </section>
 

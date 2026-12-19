@@ -420,7 +420,7 @@ Semua nilai ini diuji otomatis di `tests/test_build.py` dan `web/test/calc.test.
 | TC-26 | Tautan dengan pilihan dibuka di jendela baru | Tampilan sama | Abel | ✅ halaman 1–4, 6 |
 | TC-27 | Klik kotak 2023 di halaman 2 | Penjelasan tampil, tanpa daftar daerah | Abel | ✅ di browser |
 | TC-28 | Buka Provinsi Papua Selatan | "Data mulai 2023", tanpa kesalahan | Abel | ✅ di browser |
-| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | ✅ halaman 4. Halaman 1–3 tidak bergeser ke samping pada 360 piksel; uji papan ketik manual belum |
+| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | ✅ halaman 1–4: tanpa geser ke samping pada 360 piksel; pencarian profil dan tabel warna bisa dipakai dengan papan ketik |
 
 ### 8.3 Uji pengguna
 

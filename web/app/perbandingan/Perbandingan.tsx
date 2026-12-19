@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { pct, points, rupiah, sum, type RegionType } from "../../lib/calc.ts";
+import { findRegion } from "../../lib/search.ts";
 import { setQuery } from "../url.ts";
 
 const MAX = 4;
@@ -50,8 +51,12 @@ export function Perbandingan({ regions, years, functions, initial }: Props) {
 
   function add(e: FormEvent) {
     e.preventDefault();
-    const region = regions.find((r) => r.name.toLowerCase() === text.trim().toLowerCase());
-    if (!region) return setHint("Nama tidak ditemukan. Pilih salah satu nama dari daftar.");
+    const region = findRegion(regions, text);
+    if (Array.isArray(region)) {
+      return setHint(region.length
+        ? `Ada ${region.length} daerah yang cocok: ${region.slice(0, 5).map((r) => r.name).join(", ")}${region.length > 5 ? ", …" : ""}. Tulis lebih lengkap.`
+        : "Nama tidak ditemukan. Pilih salah satu nama dari daftar.");
+    }
     if (picked.some((p) => p.code === region.code)) return setHint(`${region.name} sudah dipilih.`);
     const slot = COLORS.findIndex((_, i) => !picked.some((p) => p.slot === i));
     setPicked([...picked, { code: region.code, slot }]);

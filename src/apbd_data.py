@@ -86,11 +86,22 @@ def read_functions(path, sheet, year):
         cols.append((j, int(fm[1]), int(tm[1])))
     if len({c[1:] for c in cols}) != 36 or len(cols) != 36:
         raise DataError(f"{path.name}: harus ada 36 kolom nilai, ditemukan {len(cols)}")
+    data = [r for r in rows[h + 2:] if _is_code(r[0])]
+    _check_stated_count(rows[:h], len(data), path)
     out = [
         (year, _region(r[0], year), str(r[1]).strip(), f, t, _amount(r[j], path, f"{r[0]} {f}/{t}"))
-        for r in rows[h + 2:] if _is_code(r[0]) for j, f, t in cols
+        for r in data for j, f, t in cols
     ]
     return pd.DataFrame(out, columns=["year", "region", "name", "function", "type", "amount"]), str(rows[1][0])
+
+
+def _check_stated_count(top, found, path):
+    """Mencocokkan jumlah baris daerah dengan tulisan "Jumlah: N daerah" di atas tabel."""
+    for r in top:
+        if m := re.search(r"Jumlah:\s*(\d+)\s*daerah", str(r[0] or "")):
+            if int(m[1]) != found:
+                raise DataError(f"{path.name}: tertulis {m[1]} daerah, terbaca {found} baris")
+            return
 
 
 def read_summary(path, sheet, year):

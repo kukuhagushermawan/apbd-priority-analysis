@@ -120,7 +120,7 @@ Empat provinsi baru (35.00, 36.00, 37.00, 38.00) tidak punya data 2022. Anggaran
 | `sources` | Tahun, nama berkas, tanggal cetak, dan sidik tiap sumber |
 | `regions` | 546 daerah: kode, nama, provinsi, jenis, kelompok, dan data tiap tahun |
 | `regions[].years[tahun].b` | Nilai rupiah sembilan bidang × empat jenis: pegawai, barang dan jasa, modal, lainnya |
-| `regions[].years[tahun].s` | Pendapatan, pendapatan asli, pendapatan transfer, belanja, gaji, belanja modal |
+| `regions[].years[tahun].s` | Pendapatan, pendapatan asli, pendapatan transfer, belanja, gaji, belanja modal, pendapatan transfer antardaerah (akun `4202`) |
 | `response`, `backtest`, `modelPassed` | Hasil model di bagian 4.8 |
 | `groupNames` | Nama kelompok daerah |
 

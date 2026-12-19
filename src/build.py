@@ -11,7 +11,7 @@ import pandas as pd
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import StandardScaler
 
-from apbd_data import FILES, FUNCTIONS, RAW, TYPES, load
+from apbd_data import ACCOUNTS, FILES, FUNCTIONS, RAW, TYPES, load
 
 OUT = Path(__file__).resolve().parents[1] / "web" / "data" / "apbd.json"
 BASE = 2026
@@ -102,7 +102,7 @@ def build(raw=RAW):
     response, tests, passed = build_response(table)
     groups = build_groups(budget, summary)
     amounts = budget.sort_values(["year", "region", "function", "type"]).groupby(["region", "year"]).amount
-    acc = summary.set_index(["region", "year"])[["4", "41", "42", "5", "5101", "52"]]
+    acc = summary.set_index(["region", "year"])[ACCOUNTS]  # urutan isi "s" di apbd.json
     regions = []
     for code in sorted(names.index):
         word = names[code].split()[0]

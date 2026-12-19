@@ -26,7 +26,10 @@ FUNCTIONS = {  # dicocokkan lewat nomor, karena nama dan huruf besarnya berubah 
 }
 # Dua daftar kode ini berbeda arti, jangan dicampur (T5):
 TYPES = [51, 52, 53, 54]  # berkas fungsi: pegawai, barang dan jasa, modal, lainnya
-ACCOUNTS = ["4", "41", "42", "5", "5101", "52"]  # berkas ringkas: 52 di sini = belanja modal
+# Berkas ringkas: 52 di sini = belanja modal. 4202 = transfer dari daerah lain, yang
+# juga tercatat sebagai belanja daerah pengirimnya. Akun baru ditambah di akhir saja,
+# karena web membaca isi "s" menurut urutannya.
+ACCOUNTS = ["4", "41", "42", "5", "5101", "52", "4202"]
 # Kode lama 2022 -> kode baru sejak pemekaran Papua 2023 (T6, SRS 3.3)
 ALIAS = {
     "26.04": "35.01", "26.16": "35.02", "26.17": "35.03", "26.18": "35.04",

@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test test/calc.test.ts"
+    "test": "node --test test/calc.test.ts test/search.test.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

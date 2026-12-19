@@ -20,6 +20,8 @@ const dropped = (() => {
 })();
 const national = aggregate(data.regions, BASE_YEAR, true);
 const publicOther = sum(data.regions.map((r) => r.years[BASE_YEAR].b[PUBLIC][3]));
+// s[6] = akun 4202, dana yang diterima dari daerah lain. Dana ini juga tercatat sebagai belanja daerah pengirim.
+const transfers = sum(data.regions.map((r) => r.years[BASE_YEAR].s[6]));
 const kabkota = data.regions.filter((r) => kindOf(r.type) === "kabkota");
 const growth = (column: number) => (sum(kabkota.map((r) => r.years[BASE_YEAR].s[column])) / sum(kabkota.map((r) => r.years[BASE_YEAR - 1].s[column])) - 1) * 100;
 const decimal = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -60,7 +62,7 @@ export default function Page() {
           <dd>Sejak 5 Januari 2025, sebagian pajak kendaraan (opsen) langsung masuk ke pendapatan asli kabupaten dan kota. Sebelumnya, dana itu berupa bagi hasil dari provinsi. Pada {BASE_YEAR}, pendapatan asli kabupaten dan kota berubah {growth(1) > 0 ? "+" : "−"}{decimal.format(Math.abs(growth(1)))}%, sedangkan pendapatan transfer berubah {growth(2) > 0 ? "+" : "−"}{decimal.format(Math.abs(growth(2)))}%. Jadi, kenaikan kemandirian pada tahun itu terutama terjadi karena transfer mengecil. <a href="https://djpk.kemenkeu.go.id/wp-content/uploads/2025/08/Modul_PDRD_Opsen_Pajak_Daerah_Edisi_Revisi_upload.pdf">Modul opsen DJPK</a></dd>
 
           <dt>Total beberapa daerah menghitung dua kali sebagian dana</dt>
-          <dd>Dana yang diteruskan dari satu pemerintah daerah ke pemerintah daerah lain tercatat di anggaran keduanya. Nilainya sekitar Rp46,6 triliun, atau 3,7% dari total 2026.</dd>
+          <dd>Dana yang diteruskan dari satu pemerintah daerah ke pemerintah daerah lain tercatat di anggaran keduanya. Pada {BASE_YEAR}, nilainya {rupiah(transfers)}, atau {decimal.format((transfers / sum(national)) * 100)}% dari total belanja semua daerah.</dd>
 
           <dt>Pemekaran Papua</dt>
           <dd>Empat provinsi baru (Papua Selatan, Papua Tengah, Papua Pegunungan, dan Papua Barat Daya) punya data mulai 2023. Kode 26 kabupaten dan kota di sana berubah, dan kami sudah menyambungkan data 2022-nya. Anggaran Provinsi Papua dan Papua Barat turun tajam pada 2023 karena pemekaran ini.</dd>

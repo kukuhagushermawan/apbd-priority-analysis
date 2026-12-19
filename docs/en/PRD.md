@@ -235,8 +235,8 @@ Abel can build on sample data from day one, so the pages do not have to wait for
 |---|---|---|---|---|
 | D1 | Is 31 December the real deadline? | Ask the lecturer | Jose | 20 Dec |
 | D2 | Does the team accept the role split in section 9? | Accept, or swap whole areas instead of splitting them | All | 20 Dec |
-| D3 | Was the 2023 break caused by a new classification? The 2023 sheet is named "Kepmen050", which points that way, but we have not confirmed it. | Ask DJPK or the lecturer. Keep the flag either way. | Kukuh | 22 Dec |
-| D4 | Are the files original budgets (murni) or revised budgets (perubahan)? They only give print dates. | Show the dates and state that the stage is unknown | Kukuh | 22 Dec |
+| D3 | Was the 2023 break caused by a new classification? The 2023 sheet is named "Kepmen050", which points that way, but we have not confirmed it. | Ask DJPK or the lecturer. Keep the flag either way. | Kukuh | **Answered 19 Dec.** By spending type, the 2023 median shift is 4.9, the same as 2024; by function it is 10.5. The money did not move, only its classification. Written as a strong assumption on the methodology page. |
+| D4 | Are the files original budgets (murni) or revised budgets (perubahan)? They only give print dates. | Show the dates and state that the stage is unknown | Kukuh | **Partly answered 19 Dec.** In 2022 and 2025 the two files were printed 2–4 months apart, yet every region's total is identical, so the data is most likely the original budget. Still marked as unconfirmed. |
 | D5 | Is the new −30% … +20% slider acceptable to the lecturer? | Yes, with the evidence in section 3 | Jose | 20 Dec |
 | D6 | What does the final 2027 state budget law say about the 30% payroll limit? News reports say its enforcement was postponed for 2027. | Read the official text before adding the P2 reference line | Jose | 28 Dec |
 

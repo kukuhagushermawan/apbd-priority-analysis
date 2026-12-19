@@ -92,14 +92,14 @@ Empat catatan berikut wajib tampil di dashboard agar angkanya tidak salah dibaca
 
 | Fitur | Isi | Prioritas | Penanggung jawab | Status 19 Des |
 |---|---|---|---|---|
-| Pengolahan data | Data bersih dan terperiksa dengan satu perintah | P0 | Kukuh | Selesai, perlu ditinjau Kukuh |
+| Pengolahan data | Data bersih dan terperiksa dengan satu perintah | P0 | Kukuh | Selesai, ditinjau Kukuh |
 | API | Semua endpoint di SRS | P0 | Jose | Selesai |
 | 1. Ringkasan & Tren | Kartu angka, porsi per tahun, garis tren satu bidang | P0 | Abel | Belum |
 | 2. Deteksi Pergeseran | Tabel warna, gaji dan nongaji, 10 daerah teratas, daerah penyebab | P0 | Abel | Belum |
 | 3. Profil Daerah | Pencarian, kartu angka, porsi lima tahun, nilai tengah daerah sejenis, CSV | P0 | Abel | Halaman sementara |
 | 6. Simulasi 2027 | Penggeser, porsi 2026 dan 2027, rentang kesalahan, tabel rupiah, CSV | P0 | Jose | Selesai |
-| Metodologi & Catatan Data *(baru)* | Definisi, sumber, tanggal cetak, catatan dari bagian 3 | P0 | Kukuh | Selesai, perlu ditinjau Kukuh |
-| 4. Perbandingan Daerah | 2 sampai 4 daerah, rupiah atau porsi, tabel selisih | P1 | Kukuh | Selesai, perlu ditinjau Kukuh |
+| Metodologi & Catatan Data *(baru)* | Definisi, sumber, tanggal cetak, catatan dari bagian 3 | P0 | Kukuh | Selesai, ditinjau Kukuh |
+| 4. Perbandingan Daerah | 2 sampai 4 daerah, rupiah atau porsi, tabel selisih | P1 | Kukuh | Selesai, ditinjau Kukuh |
 | 5. Kelompok Daerah | Grafik sebar, profil kelompok, daftar anggota | P1 | Jose | Selesai |
 | Garis acuan gaji 30% | Garis konteks di Profil Daerah, bukan penilaian kepatuhan | P2 | Abel | Belum |
 
@@ -216,8 +216,8 @@ Laporan Progres #1 merencanakan PostgreSQL di Supabase. Datanya hanya 1,6 MB dan
 |---|---|---|---|
 | K1 | Apakah hasil akhir harus memakai Supabase? | Saran: tidak, dengan alasan di bagian 10 | **Terbuka.** Jose bertanya ke dosen, 20 Des |
 | K2 | Apakah penggeser −30% sampai +20% bisa diterima? | Saran: ya, dengan bukti di bagian 3 | **Terbuka.** Jose bertanya ke dosen, 20 Des |
-| K3 | Apakah perubahan 2022→2023 disebabkan klasifikasi baru? Nama sheet 2023, "Kepmen050", mengarah ke sana, tetapi belum dipastikan. | Tanda "tidak sebanding" tetap dipakai, dan penyebabnya ditulis sebagai dugaan | **Terbuka.** Kukuh |
-| K4 | Apakah data ini APBD murni atau perubahan? Berkas hanya mencantumkan tanggal cetak. | Tanggal cetak ditampilkan dan tahapnya ditulis "tidak diketahui" | **Terbuka.** Kukuh |
+| K3 | Apakah perubahan 2022→2023 disebabkan klasifikasi baru? Nama sheet 2023, "Kepmen050", mengarah ke sana, tetapi belum dipastikan. | Tanda "tidak sebanding" tetap dipakai, dan penyebabnya ditulis sebagai dugaan | **Dijawab.** Bila dikelompokkan menurut jenis belanja, nilai tengah pergeseran 2023 hanya 4,9, setara dengan 2024 (4,9). Menurut bidang, nilainya 10,5. Uangnya tidak berpindah; yang berubah adalah penggolongannya. Ditulis sebagai dugaan kuat di halaman metodologi, karena dokumen resminya belum ditemukan. Kukuh |
+| K4 | Apakah data ini APBD murni atau perubahan? Berkas hanya mencantumkan tanggal cetak. | Tanggal cetak ditampilkan dan tahapnya ditulis "tidak diketahui" | **Dijawab sebagian.** Pada 2022 dan 2025, berkas ringkas dan berkas fungsi dicetak 2–4 bulan berselang, tetapi total belanja setiap daerah tetap sama. Jadi, kemungkinan besar APBD murni. Ditulis di halaman metodologi dengan catatan "belum bisa dipastikan". Kukuh |
 | K5 | Kapan tenggatnya? | 22 Desember 2026 | Selesai |
 | K6 | Bagaimana pembagian peran? | Sesuai bagian 9 | Selesai, disetujui tim |
 | K7 | Apa bahasa dashboard dan dokumen? | Bahasa Indonesia | Selesai |

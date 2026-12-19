@@ -1,5 +1,6 @@
 """Membaca dan memeriksa 10 berkas APBD mentah (SRS bagian 3)."""
 import re
+from collections import Counter
 from pathlib import Path
 
 import openpyxl
@@ -108,6 +109,8 @@ def read_summary(path, sheet, year):
     rows = _rows(path, sheet)
     h = _header(rows, {"akun"}, path)
     codes = [(j, _region(c, year)) for j, c in enumerate(rows[h]) if _is_code(c)]
+    if dup := sorted(c for c, n in Counter(c for _, c in codes).items() if n > 1):
+        raise DataError(f"{path.name}: kolom daerah ganda: {dup}")
     out = {}
     for r in rows[h + 1:]:
         m = re.match(r"\s*(\d+)\.", str(r[0] or ""))
@@ -117,7 +120,9 @@ def read_summary(path, sheet, year):
         if year == 2022 and len(acc) == 3:
             acc = f"{acc[:2]}0{acc[2]}"  # 511 -> 5101
         if acc in ACCOUNTS:
-            out[acc] = {reg: _amount(r[j], path, f"{reg} {acc}") for j, reg in codes}
+            if acc in out:  # baris kedua akan diam-diam menimpa yang pertama
+                raise DataError(f"{path.name}: akun {acc} muncul dua kali")
+            out[acc] ={reg: _amount(r[j], path, f"{reg} {acc}") for j, reg in codes}
     if missing := set(ACCOUNTS) - set(out):
         raise DataError(f"{path.name}: akun tidak ditemukan: {sorted(missing)}")
     df = pd.DataFrame(out).rename_axis("region").reset_index()

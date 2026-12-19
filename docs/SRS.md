@@ -231,51 +231,51 @@ Setiap uji hanya memakai perubahan sebelum tahun yang ditebak. Nilai `g` diambil
 
 | ID | Kebutuhan | Prioritas | Penanggung jawab | Status |
 |---|---|---|---|---|
-| FR-GEN-01 | Seluruh teks berbahasa Indonesia. | P0 | Semua | ✅ halaman 4–6, metodologi |
-| FR-GEN-02 | Navigasi yang sama ada di setiap halaman. Halaman baru didaftarkan di `web/app/Nav.tsx`. | P0 | Abel | ✅ dasar |
-| FR-GEN-03 | Halaman 1 dan 2 menyediakan pilihan tahun, jenis daerah, provinsi, dan bidang. Memilih provinsi mencakup pemerintah provinsi dan kab/kota di dalamnya. | P0 | Abel | |
-| FR-GEN-04 | Pilihan "Dengan gaji / Tanpa gaji" ada di halaman 1–4 dan tidak berubah saat pindah halaman. Halaman 5 selalu tanpa gaji dan halaman 6 selalu dengan gaji, dan keduanya menyebutkan hal itu. Halaman membaca dan menulis `gaji=tanpa` di alamat, dan navigasi meneruskannya. | P0 | Abel | ✅ halaman 4–6 |
-| FR-GEN-05 | Pilihan tersimpan di alamat halaman, sehingga tautannya membuka tampilan yang sama. | P0 | Semua | ✅ halaman 4, 6, dan jenis daerah di halaman 5. Pakai `setQuery` di `web/app/url.ts`. |
-| FR-GEN-06 | Angka memakai format Indonesia (Rp1.249,3 triliun; 30,2%; +1,49 poin) lewat fungsi di `web/lib/calc.ts`. | P0 | Semua | ✅ halaman 4–6, metodologi |
+| FR-GEN-01 | Seluruh teks berbahasa Indonesia. | P0 | Semua | ✅ |
+| FR-GEN-02 | Navigasi yang sama ada di setiap halaman. Halaman baru didaftarkan di `web/app/Nav.tsx`. | P0 | Abel | ✅ |
+| FR-GEN-03 | Halaman 1 dan 2 menyediakan pilihan tahun, jenis daerah, provinsi, dan bidang. Memilih provinsi mencakup pemerintah provinsi dan kab/kota di dalamnya. | P0 | Abel | ✅ |
+| FR-GEN-04 | Pilihan "Dengan gaji / Tanpa gaji" ada di halaman 1–4 dan tidak berubah saat pindah halaman. Halaman 5 selalu tanpa gaji dan halaman 6 selalu dengan gaji, dan keduanya menyebutkan hal itu. Halaman membaca dan menulis `gaji=tanpa` di alamat, dan navigasi meneruskannya. | P0 | Abel | ✅ |
+| FR-GEN-05 | Pilihan tersimpan di alamat halaman, sehingga tautannya membuka tampilan yang sama. | P0 | Semua | ✅ halaman 1–4, 6, dan jenis daerah di halaman 5. Pakai `setQuery` di `web/app/url.ts`. |
+| FR-GEN-06 | Angka memakai format Indonesia (Rp1.249,3 triliun; 30,2%; +1,49 poin) lewat fungsi di `web/lib/calc.ts`. | P0 | Semua | ✅ |
 | FR-GEN-07 | Sumber, tanggal cetak data, dan "Anggaran, bukan realisasi" tampil di setiap halaman. | P0 | Abel | ✅ |
-| FR-GEN-08 | Keadaan memuat, kosong, dan gagal punya pesan yang jelas. Pesan gagal menyediakan tombol "Coba lagi". | P0 | Semua | ✅ halaman 4–6 |
-| FR-GEN-09 | Warna tiap bidang sama di semua halaman. | P0 | Abel | |
+| FR-GEN-08 | Keadaan memuat, kosong, dan gagal punya pesan yang jelas. Pesan gagal menyediakan tombol "Coba lagi". | P0 | Semua | ✅ halaman 4–6; halaman 1–3 dibuat, pesan gagal belum diuji di browser |
+| FR-GEN-09 | Warna tiap bidang sama di semua halaman. | P0 | Abel | ✅ |
 
 ### 5.2 Halaman 1: Ringkasan & Tren
 
 | ID | Kebutuhan | Prioritas | Penanggung jawab | Status |
 |---|---|---|---|---|
-| FR-RNG-01 | Empat kartu: total belanja, jumlah daerah, bidang dengan porsi terbesar, dan bidang yang paling naik. Untuk 2023, kartu terakhir berisi "tidak sebanding". Untuk 2022, isinya "belum ada data pembanding". | P0 | Abel | |
-| FR-RNG-02 | Grafik batang bertumpuk porsi sembilan bidang, 2022–2026. | P0 | Abel | |
-| FR-RNG-03 | Grafik garis untuk bidang yang dipilih. | P0 | Abel | |
-| FR-RNG-04 | Batas antara 2022 dan 2023 ditandai di kedua grafik. | P0 | Abel | |
-| FR-RNG-05 | Bila Pelayanan Umum terbesar, tampilkan berapa bagiannya yang berupa Belanja Lainnya. | P0 | Abel | |
-| FR-RNG-06 | Bila total mencakup beberapa daerah, tampilkan catatan transfer yang terhitung dua kali. | P0 | Abel | |
+| FR-RNG-01 | Empat kartu: total belanja, jumlah daerah, bidang dengan porsi terbesar, dan bidang yang paling naik. Untuk 2023, kartu terakhir berisi "tidak sebanding". Untuk 2022, isinya "belum ada data pembanding". | P0 | Abel | ✅ |
+| FR-RNG-02 | Grafik batang bertumpuk porsi sembilan bidang, 2022–2026. | P0 | Abel | ✅ |
+| FR-RNG-03 | Grafik garis untuk bidang yang dipilih. | P0 | Abel | ✅ |
+| FR-RNG-04 | Batas antara 2022 dan 2023 ditandai di kedua grafik. | P0 | Abel | ✅ |
+| FR-RNG-05 | Bila Pelayanan Umum terbesar, tampilkan berapa bagiannya yang berupa Belanja Lainnya. | P0 | Abel | ✅ |
+| FR-RNG-06 | Bila total mencakup beberapa daerah, tampilkan catatan transfer yang terhitung dua kali. | P0 | Abel | ✅ |
 
 ### 5.3 Halaman 2: Deteksi Pergeseran
 
 | ID | Kebutuhan | Prioritas | Penanggung jawab | Status |
 |---|---|---|---|---|
-| FR-PRG-01 | Tabel warna dengan baris bidang dan kolom tahun. Biru berarti turun, kuning berarti naik, hampir putih berarti tetap. Angkanya tertulis di setiap kotak. | P0 | Abel | |
-| FR-PRG-02 | Kolom 2023 bergaris dengan teks "tidak sebanding". | P0 | Abel | |
-| FR-PRG-03 | Klik satu kotak menampilkan 10 daerah yang paling menaikkan dan 10 yang paling menurunkan porsi itu. | P0 | Abel | |
-| FR-PRG-04 | Grafik batang perubahan rupiah tiap bidang, dipisah menjadi gaji dan nongaji. | P0 | Abel | |
-| FR-PRG-05 | Daftar 10 daerah dengan indeks pergeseran terbesar untuk 2024–2026. Nama daerah membuka profilnya. | P0 | Abel | |
+| FR-PRG-01 | Tabel warna dengan baris bidang dan kolom tahun. Biru berarti turun, kuning berarti naik, hampir putih berarti tetap. Angkanya tertulis di setiap kotak. | P0 | Abel | ✅ |
+| FR-PRG-02 | Kolom 2023 bergaris dengan teks "tidak sebanding". | P0 | Abel | ✅ |
+| FR-PRG-03 | Klik satu kotak menampilkan 10 daerah yang paling menaikkan dan 10 yang paling menurunkan porsi itu. | P0 | Abel | ✅ |
+| FR-PRG-04 | Grafik batang perubahan rupiah tiap bidang, dipisah menjadi gaji dan nongaji. | P0 | Abel | ✅ |
+| FR-PRG-05 | Daftar 10 daerah dengan indeks pergeseran terbesar untuk 2024–2026. Nama daerah membuka profilnya. | P0 | Abel | ✅ |
 
 ### 5.4 Halaman 3: Profil Daerah
 
 | ID | Kebutuhan | Prioritas | Penanggung jawab | Status |
 |---|---|---|---|---|
-| FR-PRO-01 | Pencarian nama tidak membedakan huruf besar, dan hasilnya menampilkan provinsi. | P0 | Abel | |
-| FR-PRO-02 | Kartu total belanja, porsi gaji, kemandirian keuangan, dan kelompok daerah. | P0 | Abel | |
-| FR-PRO-03 | Grafik porsi sembilan bidang untuk setiap tahun yang tersedia. | P0 | Abel | |
-| FR-PRO-04 | Perbandingan dengan nilai tengah daerah sejenis. | P0 | Abel | |
-| FR-PRO-05 | Tabel per bidang dan jenis belanja, dalam rupiah dan porsi. | P0 | Abel | |
+| FR-PRO-01 | Pencarian nama tidak membedakan huruf besar, dan hasilnya menampilkan provinsi. | P0 | Abel | ✅ |
+| FR-PRO-02 | Kartu total belanja, porsi gaji, kemandirian keuangan, dan kelompok daerah. | P0 | Abel | ✅ |
+| FR-PRO-03 | Grafik porsi sembilan bidang untuk setiap tahun yang tersedia. | P0 | Abel | ✅ |
+| FR-PRO-04 | Perbandingan dengan nilai tengah daerah sejenis. | P0 | Abel | ✅ |
+| FR-PRO-05 | Tabel per bidang dan jenis belanja, dalam rupiah dan porsi. | P0 | Abel | ✅ |
 | FR-PRO-06 | Unduhan CSV semua tahun. | P0 | Abel | ✅ |
 | FR-PRO-07 | Tautan ke simulasi dan ke perbandingan untuk daerah ini. | P0 | Abel | ✅ |
-| FR-PRO-08 | Empat provinsi baru di Papua diberi keterangan "Data mulai 2023", dan dua provinsi induk diberi penjelasan pemekaran. | P0 | Abel | |
-| FR-PRO-09 | Catatan bahwa kemandirian sebelum dan sesudah 2025 dipengaruhi aturan opsen. | P0 | Abel | |
-| FR-PRO-10 | Garis acuan gaji 30%, dengan catatan bahwa ini bukan penilaian kepatuhan. | P2 | Abel | |
+| FR-PRO-08 | Empat provinsi baru di Papua diberi keterangan "Data mulai 2023", dan dua provinsi induk diberi penjelasan pemekaran. | P0 | Abel | ✅ |
+| FR-PRO-09 | Catatan bahwa kemandirian sebelum dan sesudah 2025 dipengaruhi aturan opsen. | P0 | Abel | ✅ |
+| FR-PRO-10 | Garis acuan gaji 30%, dengan catatan bahwa ini bukan penilaian kepatuhan. | P2 | Abel | ✅ |
 
 ### 5.5 Halaman 4: Perbandingan Daerah
 
@@ -366,8 +366,8 @@ Kode bidang: 1 Pelayanan Umum, 3 Ketertiban dan Keamanan, 4 Ekonomi, 5 Lingkunga
 | NFR-02 | Kecepatan | Hasil simulasi berubah dalam 100 ms setelah penggeser digerakkan. | Jose | ✅ 42 ms di laptop |
 | NFR-03 | Kecepatan | Pengolahan data selesai dalam 2 menit. | Kukuh | ✅ beberapa detik |
 | NFR-04 | Aksesibilitas | Memenuhi WCAG 2.2 tingkat AA: bisa dipakai dengan papan ketik, fokus terlihat, kontras cukup. | Semua | Skor Lighthouse 100 di halaman 4–6 dan metodologi; uji papan ketik manual belum |
-| NFR-05 | Aksesibilitas | Warna tidak pernah menjadi satu-satunya penanda. Setiap grafik punya angka atau tabel. | Semua | ✅ halaman 4–6 |
-| NFR-06 | Perangkat | Berfungsi pada lebar 360 sampai 1440 piksel tanpa geser ke samping. Tabel lebar bergeser di dalam areanya. | Semua | ✅ halaman 4–6, metodologi |
+| NFR-05 | Aksesibilitas | Warna tidak pernah menjadi satu-satunya penanda. Setiap grafik punya angka atau tabel. | Semua | ✅ halaman 1–6 |
+| NFR-06 | Perangkat | Berfungsi pada lebar 360 sampai 1440 piksel tanpa geser ke samping. Tabel lebar bergeser di dalam areanya. | Semua | ✅ halaman 1–6, metodologi |
 | NFR-07 | Keamanan | Tidak ada kunci rahasia di repositori, dan tidak ada data pribadi yang dikumpulkan. | Semua | ✅ |
 | NFR-08 | Keandalan | Situs tidak bergantung pada layanan lain selain Vercel. | Jose | ✅ |
 | NFR-09 | Perawatan | Pengujian berjalan otomatis di GitHub pada setiap pull request. | Jose | Dibuat, belum pernah berjalan di GitHub |
@@ -415,10 +415,10 @@ Semua nilai ini diuji otomatis di `tests/test_build.py` dan `web/test/calc.test.
 | TC-23 | Simulasi pada −30%, 0%, dan +20% | Jumlah porsi 100%, dan 0% sama dengan 2026 | Jose | ✅ otomatis |
 | TC-24 | Backtest | Aturan rilis di 4.8 lulus | Jose | ✅ otomatis |
 | TC-25 | Koneksi gagal di halaman 6 | Pesan jelas, dan "Coba lagi" memulihkan halaman | Jose | ✅ di browser |
-| TC-26 | Tautan dengan pilihan dibuka di jendela baru | Tampilan sama | Abel | ✅ halaman 4, 6 |
-| TC-27 | Klik kotak 2023 di halaman 2 | Penjelasan tampil, tanpa daftar daerah | Abel | |
-| TC-28 | Buka Provinsi Papua Selatan | "Data mulai 2023", tanpa kesalahan | Abel | |
-| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | |
+| TC-26 | Tautan dengan pilihan dibuka di jendela baru | Tampilan sama | Abel | ✅ halaman 1–4, 6 |
+| TC-27 | Klik kotak 2023 di halaman 2 | Penjelasan tampil, tanpa daftar daerah | Abel | ✅ di browser |
+| TC-28 | Buka Provinsi Papua Selatan | "Data mulai 2023", tanpa kesalahan | Abel | ✅ di browser |
+| TC-29 | Halaman 1–4 hanya dengan papan ketik dan pada lebar 360 piksel | Semua fungsi terjangkau, tanpa geser ke samping | Abel, Kukuh | Halaman 1–3 tidak bergeser ke samping pada 360 piksel; uji papan ketik manual belum |
 
 ### 8.3 Uji pengguna
 

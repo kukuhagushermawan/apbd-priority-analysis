@@ -85,6 +85,8 @@ export function simulate(parts: SimPart[], growth: number): SimRow[] {
 const num = (d: number) => new Intl.NumberFormat("id-ID", { minimumFractionDigits: d, maximumFractionDigits: d });
 const one = num(1), two = num(2);
 export const pct = (v: number) => `${one.format(v)}%`;
+/** Indeks pergeseran dengan dua desimal, misalnya 22,85. */
+export const indexValue = (v: number) => two.format(v);
 export const points = (v: number) => {
   const r = Math.round(v * 100) / 100;
   return `${r > 0 ? "+" : r < 0 ? "−" : ""}${two.format(Math.abs(r))} poin`;

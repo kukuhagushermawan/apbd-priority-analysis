@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { aggregate, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts, type YearData } from "../../lib/calc.ts";
-import { BASE_YEAR, byCode, data } from "../../lib/data.ts";
+import { aggregate, drivers, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts, type YearData } from "../../lib/calc.ts";
+import { BASE_YEAR, byCode, data, groupLabel } from "../../lib/data.ts";
 
 export const metadata: Metadata = { title: "Metodologi & Catatan Data" };
 
@@ -11,6 +11,12 @@ const now = example.years[BASE_YEAR], before = example.years[BASE_YEAR - 1];
 const EDU = data.functions.findIndex((f) => f.code === 10), PUBLIC = data.functions.findIndex((f) => f.code === 1);
 const value = amounts(now, true), share = shares(value), shareBefore = shares(amounts(before, true));
 const valueNoPay = amounts(now, false);
+// Nilai tengah porsi Pendidikan semua daerah yang sejenis dengan contoh
+const peers = data.regions.filter((r) => r.type === example.type && r.years[BASE_YEAR]);
+const peerMedian = median(peers.map((r) => shares(amounts(r.years[BASE_YEAR], true))[EDU]))!;
+// Daerah penyebab perubahan porsi Pendidikan nasional; jumlah sumbangannya = perubahan porsi
+const eduDrivers = drivers(data.regions, BASE_YEAR, EDU, true);
+const eduChange = sum(eduDrivers.map((d) => d.contribution));
 
 const medianShift = (year: number) => median(data.regions.map((r) => shiftIndex(r, year, true)).filter((v) => v !== null))!;
 const dropped = (() => {
@@ -115,13 +121,16 @@ export default function Page() {
             <span className="example">{billion(now.s[1])} ÷ {billion(now.s[0])} = {pct((now.s[1] / now.s[0]) * 100)}</span></dd>
 
           <dt>Nilai tengah daerah sejenis</dt>
-          <dd>Porsi yang berada tepat di tengah bila semua provinsi, kabupaten, atau kota diurutkan. Setiap bidang dihitung sendiri, jadi jumlah semua bidang tidak selalu 100%.</dd>
+          <dd>Porsi yang berada tepat di tengah bila semua provinsi, kabupaten, atau kota diurutkan. Setiap bidang dihitung sendiri, jadi jumlah semua bidang tidak selalu 100%.
+            <span className="example">Pendidikan, {peers.length} {example.type} tahun {BASE_YEAR}: nilai tengah {pct(peerMedian)}, sedangkan {example.name} {pct(share[EDU])}</span></dd>
 
           <dt>Daerah penyebab</dt>
-          <dd>Sumbangan tiap daerah terhadap naik atau turunnya porsi satu bidang. Bila semua sumbangan dijumlahkan, hasilnya sama dengan perubahan porsinya.</dd>
+          <dd>Sumbangan tiap daerah terhadap naik atau turunnya porsi satu bidang. Bila semua sumbangan dijumlahkan, hasilnya sama dengan perubahan porsinya.
+            <span className="example">Porsi Pendidikan nasional {BASE_YEAR} berubah {points(eduChange)}. Sumbangan terbesar dari {eduDrivers[0].name} ({points(eduDrivers[0].contribution)}). Sumbangan {eduDrivers.length} daerah bila dijumlahkan juga {points(eduChange)}.</span></dd>
 
           <dt>Kelompok daerah</dt>
-          <dd>Kabupaten dan kota dikelompokkan otomatis (k-means) berdasarkan porsi tanpa gaji dan kemandirian keuangan {BASE_YEAR}. Provinsi dibagi menjadi tiga tingkat kemandirian, karena jumlahnya terlalu sedikit untuk dikelompokkan secara stabil. <Link href="/kelompok">Lihat kelompok daerah</Link></dd>
+          <dd>Kabupaten dan kota dikelompokkan otomatis (k-means) berdasarkan porsi tanpa gaji dan kemandirian keuangan {BASE_YEAR}. Provinsi dibagi menjadi tiga tingkat kemandirian, karena jumlahnya terlalu sedikit untuk dikelompokkan secara stabil. <Link href="/kelompok">Lihat kelompok daerah</Link>
+            <span className="example">{example.name}: kemandirian {pct((now.s[1] / now.s[0]) * 100)} dan porsi Pelayanan Umum tanpa gaji {pct(shares(valueNoPay)[PUBLIC])}, sehingga masuk {groupLabel(example.group)}</span></dd>
 
           <dt>Simulasi 2027</dt>
           <dd>Skenario berdasarkan pola perubahan 2024–2026, bukan prediksi. Metode, hasil pengujian, dan batasannya dijelaskan di halaman simulasi. <Link href="/simulasi">Buka simulasi</Link></dd>

@@ -1,18 +1,26 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { byCode, groupLabel } from "../../../lib/data.ts";
+import { byCode, data, groupLabel } from "../../../lib/data.ts";
+import type { Params } from "../../filters.ts";
+import { Profil } from "../Profil.tsx";
 
-// Sementara: halaman Profil Daerah lengkap dikerjakan Abel dengan data dari /api/regions/{code}.
-export default async function Page({ params }: { params: Promise<{ code: string }> }) {
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<Params> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const region = byCode.get((await params).code);
+  return { title: region ? region.name : "Daerah tidak ditemukan" };
+}
+
+export default async function Page({ params, searchParams }: Props) {
   const region = byCode.get((await params).code);
   if (!region) notFound();
+  const { gaji, tahun } = await searchParams;
+  const years = data.years.filter((y) => region.years[y]);
   return (
-    <>
-      <h1>{region.name}</h1>
-      <p>{groupLabel(region.group)}. Profil lengkap sedang disiapkan.</p>
-      <p><Link href={`/simulasi?scope=region&id=${region.code}`}>Coba simulasi untuk daerah ini</Link></p>
-      <p><Link href={`/perbandingan?daerah=${region.code}`}>Bandingkan dengan daerah lain</Link></p>
-      <p><a href={`/api/regions/${region.code}/csv`}>Unduh data (CSV)</a></p>
-    </>
+    <Profil
+      region={{ code: region.code, name: region.name, province: region.province, type: region.type, group: region.group, groupName: groupLabel(region.group) }}
+      functions={data.functions}
+      initial={{ payroll: gaji !== "tanpa", year: years.includes(Number(tahun)) ? Number(tahun) : years.at(-1)! }}
+    />
   );
 }

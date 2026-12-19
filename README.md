@@ -44,7 +44,8 @@ Tes Python juga mencocokkan setiap angka di `web/data/apbd.json` dengan berkas m
 | `web/app/api/` | Semua endpoint API | Jose |
 | `web/app/simulasi/`, `web/app/kelompok/` | Halaman 6 dan 5 | Jose |
 | `web/app/perbandingan/`, `web/app/metodologi/` | Halaman 4 dan metodologi | Kukuh |
-| `web/app/profil/` | Halaman 3, masih sementara | Abel |
+| `web/app/page.tsx`, `web/app/pergeseran/`, `web/app/profil/` | Halaman 1, 2, dan 3 | Abel |
+| `web/app/shared.tsx`, `web/app/Filters.tsx`, `web/app/filters.ts` | Warna bidang, grafik, dan pilihan bersama halaman 1–3 | Abel |
 | `web/app/layout.tsx`, `web/app/globals.css`, `web/app/Nav.tsx` | Kerangka dan gaya bersama | Abel |
 
 Untuk menambah halaman, buat folder di `web/app/` dan tambahkan tautannya di `web/app/Nav.tsx`. Simpan pilihan pengguna di alamat halaman dengan `setQuery` dari `web/app/url.ts`.

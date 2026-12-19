@@ -1,0 +1,140 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { aggregate, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts } from "../../lib/calc.ts";
+import { BASE_YEAR, byCode, data } from "../../lib/data.ts";
+
+export const metadata: Metadata = { title: "Metodologi & Catatan Data" };
+
+// Semua angka contoh dihitung dari data, supaya tidak tertinggal saat data diperbarui.
+const example = byCode.get("01.01")!;
+const now = example.years[BASE_YEAR], before = example.years[BASE_YEAR - 1];
+const EDU = data.functions.findIndex((f) => f.code === 10), PUBLIC = data.functions.findIndex((f) => f.code === 1);
+const value = amounts(now, true), share = shares(value), shareBefore = shares(amounts(before, true));
+const valueNoPay = amounts(now, false);
+
+const medianShift = (year: number) => median(data.regions.map((r) => shiftIndex(r, year, true)).filter((v) => v !== null))!;
+const dropped = (() => {
+  const d = data.regions.filter((r) => r.years[2022] && r.years[2023])
+    .map((r) => shares(amounts(r.years[2023], true))[PUBLIC] - shares(amounts(r.years[2022], true))[PUBLIC]);
+  return (d.filter((v) => v < 0).length / d.length) * 100;
+})();
+const national = aggregate(data.regions, BASE_YEAR, true);
+const publicOther = sum(data.regions.map((r) => r.years[BASE_YEAR].b[PUBLIC][3]));
+const kabkota = data.regions.filter((r) => kindOf(r.type) === "kabkota");
+const growth = (column: number) => (sum(kabkota.map((r) => r.years[BASE_YEAR].s[column])) / sum(kabkota.map((r) => r.years[BASE_YEAR - 1].s[column])) - 1) * 100;
+const decimal = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+// Contoh hitungan memakai satuan dan desimal yang sama, agar hasilnya cocok bila dihitung ulang
+const two = new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const billion = (v: number) => `Rp${decimal.format(v / 1e9)} miliar`;
+
+const CSV_COLUMNS = [
+  ["tahun", "Tahun anggaran", "2026"],
+  ["kode", "Kode daerah, dibaca sebagai teks", "01.01"],
+  ["daerah", "Nama daerah menurut data 2026", "Kab. Aceh Barat"],
+  ["bidang", "Salah satu dari sembilan bidang", "Pendidikan"],
+  ["jenis_belanja", "Pegawai, barang dan jasa, modal, atau lainnya", "Belanja Pegawai"],
+  ["nilai_rupiah", "Anggaran dalam rupiah penuh", String(now.b[EDU][0])],
+  ["porsi_persen", "Nilai dibagi total belanja daerah pada tahun itu", ((now.b[EDU][0] / sum(value)) * 100).toFixed(4)],
+];
+
+export default function Page() {
+  return (
+    <>
+      <h1>Metodologi & Catatan Data</h1>
+      <p>Halaman ini menjelaskan asal data, cara menghitung setiap angka, dan hal yang perlu diperhatikan saat membacanya.</p>
+
+      <section className="card" aria-labelledby="catatan">
+        <h2 id="catatan">Yang perlu diperhatikan</h2>
+        <dl>
+          <dt>Ini anggaran, bukan realisasi</dt>
+          <dd>Data menunjukkan rencana belanja. Uang yang benar-benar dibelanjakan bisa berbeda.</dd>
+
+          <dt>Perubahan 2022 ke 2023 tidak sebanding</dt>
+          <dd>Porsi Pelayanan Umum turun di {Math.round(dropped)}% daerah sekaligus. Nilai tengah indeks pergeseran pada 2023 adalah {decimal.format(medianShift(2023))}, sedangkan pada 2024–2026 antara {decimal.format(Math.min(...[2024, 2025, 2026].map(medianShift)))} dan {decimal.format(Math.max(...[2024, 2025, 2026].map(medianShift)))}. Kami menduga penyebabnya adalah perubahan cara menggolongkan belanja, bukan perubahan prioritas, tetapi hal ini belum dipastikan. Karena itu, perubahan 2022 ke 2023 tidak masuk peringkat dan simulasi.</dd>
+
+          <dt>Pelayanan Umum tidak hanya berisi administrasi</dt>
+          <dd>Pada {BASE_YEAR}, {rupiah(publicOther)} dari {rupiah(national[PUBLIC])} di bidang ini adalah Belanja Lainnya. Sebagian besar berupa dana untuk desa dan pemerintah daerah lain.</dd>
+
+          <dt>Kemandirian keuangan dipengaruhi aturan baru sejak 2025</dt>
+          <dd>Sejak 5 Januari 2025, sebagian pajak kendaraan (opsen) langsung masuk ke pendapatan asli kabupaten dan kota. Sebelumnya, dana itu berupa bagi hasil dari provinsi. Pada {BASE_YEAR}, pendapatan asli kabupaten dan kota berubah {growth(1) > 0 ? "+" : "−"}{decimal.format(Math.abs(growth(1)))}%, sedangkan pendapatan transfer berubah {growth(2) > 0 ? "+" : "−"}{decimal.format(Math.abs(growth(2)))}%. Jadi, kenaikan kemandirian pada tahun itu terutama terjadi karena transfer mengecil. <a href="https://djpk.kemenkeu.go.id/wp-content/uploads/2025/08/Modul_PDRD_Opsen_Pajak_Daerah_Edisi_Revisi_upload.pdf">Modul opsen DJPK</a></dd>
+
+          <dt>Total beberapa daerah menghitung dua kali sebagian dana</dt>
+          <dd>Dana yang diteruskan dari satu pemerintah daerah ke pemerintah daerah lain tercatat di anggaran keduanya. Nilainya sekitar Rp46,6 triliun, atau 3,7% dari total 2026.</dd>
+
+          <dt>Pemekaran Papua</dt>
+          <dd>Empat provinsi baru (Papua Selatan, Papua Tengah, Papua Pegunungan, dan Papua Barat Daya) punya data mulai 2023. Kode 26 kabupaten dan kota di sana berubah, dan kami sudah menyambungkan data 2022-nya. Anggaran Provinsi Papua dan Papua Barat turun tajam pada 2023 karena pemekaran ini.</dd>
+
+          <dt>Tahap anggaran tidak diketahui</dt>
+          <dd>Berkas sumber tidak menyebut apakah isinya APBD murni atau APBD perubahan. Tanggal cetaknya juga berbeda tiap tahun, seperti pada tabel sumber di bawah.</dd>
+        </dl>
+      </section>
+
+      <section className="card" aria-labelledby="rumus">
+        <h2 id="rumus">Cara menghitung</h2>
+        <p>Contoh memakai {example.name} tahun {BASE_YEAR}.</p>
+        <dl>
+          <dt>Porsi belanja</dt>
+          <dd>Anggaran satu bidang dibagi total belanja daerah. Untuk gabungan beberapa daerah, rupiahnya dijumlahkan dulu, baru dibagi.
+            <span className="example">Pendidikan: {billion(value[EDU])} ÷ {billion(sum(value))} = {pct(share[EDU])}</span></dd>
+
+          <dt>Porsi tanpa gaji</dt>
+          <dd>Sama seperti porsi belanja, tetapi gaji dikeluarkan dari bidang dan dari total. Gaji sulit dipotong, jadi porsi ini lebih menunjukkan belanja yang bisa dipilih daerah.
+            <span className="example">Pendidikan: {billion(valueNoPay[EDU])} ÷ {billion(sum(valueNoPay))} = {pct(shares(valueNoPay)[EDU])}</span></dd>
+
+          <dt>Perubahan porsi</dt>
+          <dd>Porsi tahun ini dikurangi porsi tahun lalu. Satuannya poin, yaitu selisih dua persentase.
+            <span className="example">Pendidikan: {two.format(share[EDU])}% − {two.format(shareBefore[EDU])}% = {points(share[EDU] - shareBefore[EDU])}</span></dd>
+
+          <dt>Indeks pergeseran</dt>
+          <dd>Setengah dari jumlah perubahan porsi semua bidang, tanpa melihat naik atau turun. Artinya, berapa persen anggaran yang berpindah antarbidang.
+            <span className="example">{example.name}: {decimal.format(shiftIndex(example, BASE_YEAR, true)!)}, atau sekitar {decimal.format(shiftIndex(example, BASE_YEAR, true)!)}% anggaran berpindah bidang</span></dd>
+
+          <dt>Porsi gaji</dt>
+          <dd>Belanja pegawai dibagi total belanja daerah.
+            <span className="example">{billion(now.s[4])} ÷ {billion(now.s[3])} = {pct((now.s[4] / now.s[3]) * 100)}</span></dd>
+
+          <dt>Kemandirian keuangan</dt>
+          <dd>Pendapatan asli daerah, seperti pajak dan retribusi, dibagi total pendapatan daerah.
+            <span className="example">{billion(now.s[1])} ÷ {billion(now.s[0])} = {pct((now.s[1] / now.s[0]) * 100)}</span></dd>
+
+          <dt>Nilai tengah daerah sejenis</dt>
+          <dd>Porsi yang berada tepat di tengah bila semua provinsi, kabupaten, atau kota diurutkan. Setiap bidang dihitung sendiri, jadi jumlah semua bidang tidak selalu 100%.</dd>
+
+          <dt>Daerah penyebab</dt>
+          <dd>Sumbangan tiap daerah terhadap naik atau turunnya porsi satu bidang. Bila semua sumbangan dijumlahkan, hasilnya sama dengan perubahan porsinya.</dd>
+
+          <dt>Kelompok daerah</dt>
+          <dd>Kabupaten dan kota dikelompokkan otomatis (k-means) berdasarkan porsi tanpa gaji dan kemandirian keuangan {BASE_YEAR}. Provinsi dibagi menjadi tiga tingkat kemandirian, karena jumlahnya terlalu sedikit untuk dikelompokkan secara stabil. <Link href="/kelompok">Lihat kelompok daerah</Link></dd>
+
+          <dt>Simulasi 2027</dt>
+          <dd>Skenario berdasarkan pola perubahan 2024–2026, bukan prediksi. Metode, hasil pengujian, dan batasannya dijelaskan di halaman simulasi. <Link href="/simulasi">Buka simulasi</Link></dd>
+        </dl>
+      </section>
+
+      <section className="card" aria-labelledby="sumber">
+        <h2 id="sumber">Sumber data</h2>
+        <p>Semua data berasal dari <a href="https://djpk.kemenkeu.go.id/?p=5412">Portal Data APBD, DJPK Kementerian Keuangan</a>. Total belanja setiap daerah di kedua jenis berkas sudah dicocokkan untuk semua tahun.</p>
+        <div className="scroll" tabIndex={0} role="region" aria-labelledby="sumber">
+          <table>
+            <thead><tr><th scope="col">Tahun</th><th scope="col" className="left">Berkas</th><th scope="col" className="left">Tanggal cetak</th><th scope="col">Jumlah daerah</th></tr></thead>
+            <tbody>{data.sources.map((s) => (
+              <tr key={s.file}><td>{s.year}</td><td className="left">{s.file}</td><td className="left">{s.printed}</td><td>{data.regions.filter((r) => r.years[s.year]).length}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card" aria-labelledby="kamus">
+        <h2 id="kamus">Isi berkas CSV</h2>
+        <p>Setiap profil daerah menyediakan unduhan CSV. Saat membukanya di Excel, atur kolom kode sebagai teks agar 01.01 tidak berubah menjadi angka.</p>
+        <div className="scroll" tabIndex={0} role="region" aria-labelledby="kamus">
+          <table>
+            <thead><tr><th scope="col">Kolom</th><th scope="col" className="left">Arti</th><th scope="col" className="left">Contoh</th></tr></thead>
+            <tbody>{CSV_COLUMNS.map(([name, meaning, sample]) => <tr key={name}><td>{name}</td><td className="left">{meaning}</td><td className="left">{sample}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
+}

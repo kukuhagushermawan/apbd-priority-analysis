@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { aggregate, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts } from "../../lib/calc.ts";
+import { aggregate, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts, type YearData } from "../../lib/calc.ts";
 import { BASE_YEAR, byCode, data } from "../../lib/data.ts";
 
 export const metadata: Metadata = { title: "Metodologi & Catatan Data" };
@@ -18,6 +18,13 @@ const dropped = (() => {
     .map((r) => shares(amounts(r.years[2023], true))[PUBLIC] - shares(amounts(r.years[2022], true))[PUBLIC]);
   return (d.filter((v) => v < 0).length / d.length) * 100;
 })();
+// Bukti untuk K3: indeks pergeseran yang sama, tetapi menurut jenis belanja, bukan bidang.
+// Bila uangnya benar-benar berpindah, pembagian menurut jenis juga ikut bergeser.
+const byType = (y: YearData) => data.types.map((_, j) => sum(y.b.map((f) => f[j])));
+const medianTypeShift = (year: number) => median(data.regions.filter((r) => r.years[year] && r.years[year - 1]).map((r) => {
+  const a = shares(byType(r.years[year])), b = shares(byType(r.years[year - 1]));
+  return sum(a.map((v, i) => Math.abs(v - b[i]))) / 2;
+}))!;
 const national = aggregate(data.regions, BASE_YEAR, true);
 const publicOther = sum(data.regions.map((r) => r.years[BASE_YEAR].b[PUBLIC][3]));
 // s[6] = akun 4202, dana yang diterima dari daerah lain. Dana ini juga tercatat sebagai belanja daerah pengirim.
@@ -53,7 +60,7 @@ export default function Page() {
           <dd>Data menunjukkan rencana belanja. Uang yang benar-benar dibelanjakan bisa berbeda.</dd>
 
           <dt>Perubahan 2022 ke 2023 tidak sebanding</dt>
-          <dd>Porsi Pelayanan Umum turun di {Math.round(dropped)}% daerah sekaligus. Nilai tengah indeks pergeseran pada 2023 adalah {decimal.format(medianShift(2023))}, sedangkan pada 2024–2026 antara {decimal.format(Math.min(...[2024, 2025, 2026].map(medianShift)))} dan {decimal.format(Math.max(...[2024, 2025, 2026].map(medianShift)))}. Kami menduga penyebabnya adalah perubahan cara menggolongkan belanja, bukan perubahan prioritas, tetapi hal ini belum dipastikan. Karena itu, perubahan 2022 ke 2023 tidak masuk peringkat dan simulasi.</dd>
+          <dd>Porsi Pelayanan Umum turun di {Math.round(dropped)}% daerah sekaligus. Nilai tengah indeks pergeseran pada 2023 adalah {decimal.format(medianShift(2023))}, sedangkan pada 2024–2026 antara {decimal.format(Math.min(...[2024, 2025, 2026].map(medianShift)))} dan {decimal.format(Math.max(...[2024, 2025, 2026].map(medianShift)))}. Sebaliknya, bila belanja dikelompokkan menurut jenisnya (pegawai, barang dan jasa, modal, lainnya), nilai tengah pergeserannya pada 2023 hanya {decimal.format(medianTypeShift(2023))}, setara dengan 2024 ({decimal.format(medianTypeShift(2024))}). Artinya, uangnya tidak banyak berpindah. Yang berubah adalah bidang tempat belanja itu dicatat. Mulai 2023, berkas sumber juga memakai penomoran bidang baru dan nama sheet <i>Fungsi_Kepmen050</i>, yang merujuk pada aturan penggolongan baru. Karena itu kami menyimpulkan perubahan ini terutama berasal dari cara menggolongkan belanja, bukan perubahan prioritas. Dokumen resmi yang menjelaskannya belum kami temukan, sehingga kesimpulan ini tetap ditulis sebagai dugaan kuat. Perubahan 2022 ke 2023 tidak masuk peringkat dan simulasi.</dd>
 
           <dt>Pelayanan Umum tidak hanya berisi administrasi</dt>
           <dd>Pada {BASE_YEAR}, {rupiah(publicOther)} dari {rupiah(national[PUBLIC])} di bidang ini adalah Belanja Lainnya. Sebagian besar berupa dana untuk desa dan pemerintah daerah lain.</dd>

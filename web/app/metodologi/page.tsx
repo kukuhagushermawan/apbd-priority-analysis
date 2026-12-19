@@ -139,12 +139,13 @@ export default function Page() {
 
       <section className="card" aria-labelledby="sumber">
         <h2 id="sumber">Sumber data</h2>
-        <p>Semua data berasal dari <a href="https://djpk.kemenkeu.go.id/?p=5412">Portal Data APBD, DJPK Kementerian Keuangan</a>. Total belanja setiap daerah di kedua jenis berkas sudah dicocokkan untuk semua tahun.</p>
+        <p>Semua data berasal dari <a href="https://djpk.kemenkeu.go.id/?p=5412">Portal Data APBD, DJPK Kementerian Keuangan</a>. Total belanja setiap daerah di kedua jenis berkas sudah dicocokkan untuk semua tahun. Untuk 2023–2026, setiap nilai juga dicocokkan dengan sheet berbentuk baris di berkas yang sama, dan tidak ada selisih di atas Rp1.</p>
+        <p className="muted">Sidik SHA-256 menandai isi berkas. Bila berkas diubah sedikit saja, sidiknya berbeda, jadi siapa pun bisa memastikan berkasnya sama dengan yang kami pakai.</p>
         <div className="scroll" tabIndex={0} role="region" aria-labelledby="sumber">
           <table>
-            <thead><tr><th scope="col">Tahun</th><th scope="col" className="left">Berkas</th><th scope="col" className="left">Tanggal cetak</th><th scope="col">Jumlah daerah</th></tr></thead>
+            <thead><tr><th scope="col">Tahun</th><th scope="col" className="left">Berkas</th><th scope="col" className="left">Tanggal cetak</th><th scope="col">Jumlah daerah</th><th scope="col" className="left">Sidik SHA-256</th></tr></thead>
             <tbody>{data.sources.map((s) => (
-              <tr key={s.file}><td>{s.year}</td><td className="left">{s.file}</td><td className="left">{s.printed}</td><td>{data.regions.filter((r) => r.years[s.year]).length}</td></tr>
+              <tr key={s.file}><td>{s.year}</td><td className="left">{s.file}</td><td className="left">{s.printed}</td><td>{data.regions.filter((r) => r.years[s.year]).length}</td><td className="left"><code title={s.sha256}>{s.sha256.slice(0, 12)}…</code></td></tr>
             ))}</tbody>
           </table>
         </div>

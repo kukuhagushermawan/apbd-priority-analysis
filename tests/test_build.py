@@ -1,4 +1,4 @@
-"""Nilai acuan SRS bagian 8.1. Jalankan: python -m unittest discover tests"""
+"""Nilai acuan SRS Lampiran C. Jalankan: python -m unittest discover tests"""
 import sys
 import unittest
 from collections import Counter

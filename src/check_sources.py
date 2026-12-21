@@ -1,4 +1,4 @@
-"""Mencocokkan data olahan dengan sumber kedua di berkas yang sama (SRS 8.1).
+"""Mencocokkan data olahan dengan sumber kedua di berkas yang sama (SRS Lampiran C, TC-31).
 
 Berkas 2023-2026 punya sheet berbentuk baris (satu nilai per baris) selain tabel
 yang dibaca apbd_data.py. Keduanya disusun dari data yang sama, jadi semua nilai

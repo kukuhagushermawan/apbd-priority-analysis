@@ -1,5 +1,5 @@
 "use client";
-// Halaman 1: Ringkasan & Tren (SRS 5.2).
+// Halaman 1: Ringkasan & Tren (SRS 6.3).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FIRST_COMPARABLE_YEAR, pct, points, rupiah } from "../lib/calc.ts";

@@ -1,4 +1,4 @@
-// Rumus SRS bagian 4. Tanpa akses data, sehingga bisa dipakai di server maupun browser.
+// Rumus SRS bagian 5.3. Tanpa akses data, sehingga bisa dipakai di server maupun browser.
 export type RegionType = "provinsi" | "kabupaten" | "kota";
 export type Kind = "provinsi" | "kabkota";
 export type YearData = { b: number[][]; s: number[] };
@@ -13,7 +13,7 @@ export type SimRow = {
   share2026: number; share2027: number; low: number | null; high: number | null;
 };
 
-export const FIRST_COMPARABLE_YEAR = 2024; // 2022 -> 2023 tidak sebanding (SRS 4.5)
+export const FIRST_COMPARABLE_YEAR = 2024; // 2022 -> 2023 tidak sebanding (SRS 5.3)
 export const kindOf = (t: RegionType): Kind => (t === "provinsi" ? "provinsi" : "kabkota");
 export const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 
@@ -25,7 +25,7 @@ export function shares(v: number[]) {
   return v.map((x) => (total > 0 ? (x / total) * 100 : 0));
 }
 
-/** Rupiah dijumlahkan dulu, baru dibagi (SRS 4.1). */
+/** Rupiah dijumlahkan dulu, baru dibagi (SRS 5.3). */
 export function aggregate(regions: Region[], year: number, payroll: boolean) {
   const out: number[] = Array(9).fill(0);
   for (const r of regions) {
@@ -42,7 +42,7 @@ export function shiftIndex(r: Region, year: number, payroll: boolean) {
   return sum(a.map((v, i) => Math.abs(v - b[i]))) / 2;
 }
 
-/** Sumbangan tiap daerah terhadap perubahan porsi; jumlahnya sama dengan perubahan porsi (SRS 4.6). */
+/** Sumbangan tiap daerah terhadap perubahan porsi; jumlahnya sama dengan perubahan porsi (SRS 5.3). */
 export function drivers(regions: Region[], year: number, index: number, payroll: boolean) {
   const now = sum(aggregate(regions, year, payroll)), before = sum(aggregate(regions, year - 1, payroll));
   const part = (r: Region, y: number, total: number) => {
@@ -59,7 +59,7 @@ export function median(v: number[]) {
   return s.length === 0 ? null : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-/** Skenario 2027 (SRS 4.8 langkah 2 dan 3). growth: -0.1 berarti total turun 10%. */
+/** Skenario 2027 (SRS 5.3). growth: -0.1 berarti total turun 10%. */
 export function simulate(parts: SimPart[], growth: number): SimRow[] {
   const total2026 = sum(parts.map((p) => p.total2026));
   const results = parts.map((p) => {

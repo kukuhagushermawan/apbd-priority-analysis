@@ -1,4 +1,4 @@
-"""Uji pembacaan berkas mentah (SRS 3.2 dan 3.4). Jalankan: python -m unittest discover tests"""
+"""Uji pembacaan berkas mentah (SRS 5.1 dan 6.1). Jalankan: python -m unittest discover tests"""
 import hashlib
 import json
 import sys

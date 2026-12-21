@@ -1,4 +1,4 @@
-"""Uji pencocokan dengan sumber kedua (SRS 8.1). Jalankan: python -m unittest discover tests"""
+"""Uji pencocokan dengan sumber kedua (SRS Lampiran C, TC-31). Jalankan: python -m unittest discover tests"""
 import sys
 import unittest
 from pathlib import Path

@@ -1,5 +1,5 @@
 "use client";
-// Halaman 2: Deteksi Pergeseran (SRS 5.3).
+// Halaman 2: Deteksi Pergeseran (SRS 6.4).
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { FIRST_COMPARABLE_YEAR, indexValue, points, rupiah, type RegionType } from "../../lib/calc.ts";
@@ -81,7 +81,7 @@ export function Pergeseran({ initial, options, regionKeys }: { initial: FilterVa
 }
 
 function Heatmap({ years, f, onPick }: { years: ShiftYear[]; f: FilterValue; onPick: (year: number, fn: number) => void }) {
-  // Skala warna hanya dari tahun yang sebanding (SRS 4.5)
+  // Skala warna hanya dari tahun yang sebanding (SRS 5.3)
   const max = Math.max(1e-9, ...years.filter((y) => y.comparable).flatMap((y) => y.functions.map((x) => Math.abs(x.change))));
   const functions = years[0].functions;
   return (

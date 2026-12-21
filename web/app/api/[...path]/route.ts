@@ -1,4 +1,4 @@
-// Seluruh endpoint SRS bagian 6.
+// Seluruh endpoint SRS bagian 6.10.
 import { FIRST_COMPARABLE_YEAR, aggregate, amounts, csv, drivers, median, shares, shiftIndex, sum, type Kind } from "../../../lib/calc.ts";
 import { BASE_YEAR, byCode, data, groupLabel, groupProfiles, simulationParts } from "../../../lib/data.ts";
 

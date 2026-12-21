@@ -1,4 +1,4 @@
-// Jalankan: npm test. Nilai acuan dari SRS bagian 8.
+// Jalankan: npm test. Nilai acuan dari SRS Lampiran C.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET } from "../app/api/[...path]/route.ts";

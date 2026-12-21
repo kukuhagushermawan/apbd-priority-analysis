@@ -15,7 +15,7 @@ from apbd_data import ACCOUNTS, FILES, FUNCTIONS, RAW, TYPES, load
 
 OUT = Path(__file__).resolve().parents[1] / "web" / "data" / "apbd.json"
 BASE = 2026
-TRAIN = [2024, 2025, 2026]  # 2022->2023 tidak sebanding (SRS 4.5)
+TRAIN = [2024, 2025, 2026]  # 2022->2023 tidak sebanding (SRS 5.3)
 GROUP_NAMES = {
     "A": "Pelayanan umum dan kesehatan dominan", "B": "Ekonomi dan perumahan dominan",
     "C": "Kemandirian tinggi", "rendah": "Kemandirian rendah", "sedang": "Kemandirian sedang",
@@ -37,7 +37,7 @@ def function_table(budget, payroll=True):
 
 
 def fit_response(table, kinds, years):
-    """Satu respons per bidang untuk seluruh daerah sejenis (SRS 4.8 langkah 1)."""
+    """Satu respons per bidang untuk seluruh daerah sejenis (SRS 5.3)."""
     total = np.log(table.sum(axis=1))
     dt = total.groupby(level=1).diff().clip(-0.7, 0.7)
     df = np.log(table.where(table > 0)).groupby(level=1).diff().clip(-1.5, 1.5)

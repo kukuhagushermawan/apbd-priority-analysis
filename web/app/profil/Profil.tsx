@@ -1,5 +1,5 @@
 "use client";
-// Halaman 3: Profil Daerah (SRS 5.4).
+// Halaman 3: Profil Daerah (SRS 6.5).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { indexValue, pct, points, rupiah, sum, type RegionType } from "../../lib/calc.ts";
@@ -21,7 +21,7 @@ const TYPE_NAMES: Record<RegionType, string> = { provinsi: "Provinsi", kabupaten
 const SPENDING_TYPES: [string, string][] = [["51", "Pegawai"], ["52", "Barang dan jasa"], ["53", "Modal"], ["54", "Lainnya"]];
 const PAYROLL_REFERENCE = 30;
 
-// Pemekaran Papua 2022 (SRS 3.3, FR-PRO-08)
+// Pemekaran Papua 2022 (SRS 5.1, FR-PRO-08)
 const NEW_PROVINCES: Record<string, string> = { "35.00": "Papua", "36.00": "Papua", "37.00": "Papua", "38.00": "Papua Barat" };
 const PARENT_PROVINCES: Record<string, { children: string; drop: number }> = {
   "26.00": { children: "Provinsi Papua Selatan, Papua Tengah, dan Papua Pegunungan", drop: 64 },

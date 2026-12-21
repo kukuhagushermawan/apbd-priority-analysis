@@ -30,7 +30,7 @@ export const filterQuery = (f: FilterValue, lastYear: number) => ({
   gaji: f.payroll ? "" : "tanpa",
 });
 
-/** Parameter saringan bersama untuk API (SRS bagian 6). */
+/** Parameter saringan bersama untuk API (SRS bagian 6.10). */
 export function apiQuery(f: FilterValue, extra: Record<string, string> = {}) {
   const q = new URLSearchParams({ type: f.type, payroll: f.payroll ? "include" : "exclude", ...extra });
   if (f.province) q.set("province", f.province);

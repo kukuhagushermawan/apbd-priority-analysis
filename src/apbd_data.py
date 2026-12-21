@@ -1,8 +1,8 @@
-"""Membaca dan memeriksa 10 berkas APBD mentah (SRS bagian 3).
+"""Membaca dan memeriksa 10 berkas APBD mentah (SRS bagian 5.1 dan 6.1).
 
 Hasil utama ada di load(). Setiap masalah data menghentikan proses dengan DataError
 yang menyebut nama berkas, supaya mudah dicari di Excel. Kode T1-T10 di komentar
-merujuk ke tabel jebakan di SRS 3.2.
+merujuk ke tabel jebakan di SRS 5.1.
 """
 import re
 from collections import Counter
@@ -30,7 +30,7 @@ TYPES = [51, 52, 53, 54]  # berkas fungsi: pegawai, barang dan jasa, modal, lain
 # juga tercatat sebagai belanja daerah pengirimnya. Akun baru ditambah di akhir saja,
 # karena web membaca isi "s" menurut urutannya.
 ACCOUNTS = ["4", "41", "42", "5", "5101", "52", "4202"]
-# Kode lama 2022 -> kode baru sejak pemekaran Papua 2023 (T6, SRS 3.3)
+# Kode lama 2022 -> kode baru sejak pemekaran Papua 2023 (T6, SRS 5.1)
 ALIAS = {
     "26.04": "35.01", "26.16": "35.02", "26.17": "35.03", "26.18": "35.04",
     "26.05": "36.01", "26.06": "36.02", "26.07": "36.03", "26.08": "36.04",

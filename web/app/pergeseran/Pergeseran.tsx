@@ -1,11 +1,12 @@
 "use client";
 // Halaman 2: Deteksi Pergeseran (SRS 5.3).
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { FIRST_COMPARABLE_YEAR, indexValue, points, rupiah, type RegionType } from "../../lib/calc.ts";
 import { apiQuery, countMatching, filterQuery, type FilterValue, type RegionKey } from "../filters.ts";
 import { Filters, type FilterOptions } from "../Filters.tsx";
-import { FUNCTION_COLORS, Section, inkOn, Status, useApi } from "../shared.tsx";
+import { Empty, FUNCTION_COLORS, Section, inkOn, Status, useApi } from "../shared.tsx";
+import { Note, Term } from "../ui.tsx";
 import { setQuery } from "../url.ts";
 
 type ShiftFn = { code: number; name: string; change: number; payrollChange: number; nonPayrollChange: number };
@@ -17,10 +18,10 @@ type Ranked = { code: string; name: string; type: RegionType; province: string; 
 const NOT_COMPARABLE = "tidak sebanding";
 const TYPE_NAMES: Record<RegionType, string> = { provinsi: "Provinsi", kabupaten: "Kabupaten", kota: "Kota" };
 
-/** Biru berarti turun, kuning naik, hampir putih tetap (FR-PRG-01). */
+/** Biru berarti turun, emas naik, hampir putih tetap (FR-PRG-01). */
 function heat(v: number, max: number) {
   const t = Math.max(-1, Math.min(1, max > 0 ? v / max : 0));
-  const base = [247, 247, 247], to = t < 0 ? [8, 81, 156] : [242, 178, 0];
+  const base = [248, 247, 244], to = t < 0 ? [29, 75, 125] : [222, 160, 40];
   const hex = `#${base.map((b, i) => Math.round(b + (to[i] - b) * Math.abs(t)).toString(16).padStart(2, "0")).join("")}`;
   return { background: hex, color: inkOn(hex) };
 }
@@ -39,11 +40,9 @@ export function Pergeseran({ initial, options, regionKeys }: { initial: FilterVa
 
   if (empty) {
     return <><Filters value={f} onChange={setF} options={options} yearLabel="Tahun perubahan" />
-      <p className="card" role="status">Tidak ada daerah yang cocok dengan pilihan ini. Ubah jenis daerah atau provinsi.</p></>;
+      <Empty>Tidak ada daerah yang cocok dengan pilihan ini. Ubah jenis daerah atau provinsi.</Empty></>;
   }
-  const notComparableNote = (
-    <p className="note">Perubahan {f.year - 1}→{f.year} <strong>{NOT_COMPARABLE}</strong>. Pada 2023 porsi Pelayanan Umum turun di 88% daerah sekaligus, dan nilai tengah indeks pergeseran 10,51, dua kali tahun-tahun berikutnya. Pola ini lebih cocok dengan perubahan klasifikasi bidang daripada perubahan prioritas. Pilih 2024, 2025, atau 2026.</p>
-  );
+  const skipped = <p className="muted">Tidak ditampilkan untuk perubahan {f.year - 1}→{f.year} karena tidak sebanding. Pilih tahun 2024, 2025, atau 2026.</p>;
 
   return (
     <>
@@ -52,20 +51,25 @@ export function Pergeseran({ initial, options, regionKeys }: { initial: FilterVa
       {shifts.data && !shifts.error && (
         <div aria-busy={shifts.loading} style={{ opacity: shifts.loading ? 0.6 : 1 }}>
           <Heatmap years={shifts.data} f={f} onPick={(year, fn) => setF({ ...f, year, fn })} />
-          <Section id="judul-penyebab" title={`Daerah penyebab perubahan porsi ${fnName}, ${f.year - 1}→${f.year}${f.payroll ? "" : " (tanpa gaji)"}`}>
-            {!comparable ? notComparableNote : (
+          {!comparable && (
+            <Note title={`Perubahan ${f.year - 1}→${f.year} tidak sebanding.`}>
+              Klasifikasi bidang berubah mulai 2023, jadi perubahan tahun ini terutama karena cara pencatatan, bukan perubahan prioritas.
+            </Note>
+          )}
+          <Section id="judul-penyebab" title={`Kontribusi Daerah terhadap Perubahan Porsi ${fnName}, ${f.year - 1}→${f.year}${f.payroll ? "" : " (tanpa gaji)"}`}>
+            {!comparable ? skipped : (
               <>
                 <Status error={drivers.error} loading={drivers.loading} hasData={!!drivers.data} retry={drivers.retry} />
                 {drivers.data && !drivers.error && <DriverLists d={drivers.data} gaji={gaji} />}
               </>
             )}
           </Section>
-          <RupiahChange year={shifts.data.find((y) => y.year === f.year)!} />
+          <RupiahChange year={shifts.data.find((y) => y.year === f.year)!} skipped={skipped} />
         </div>
       )}
-      <Section id="judul-peringkat" title={`10 daerah dengan indeks pergeseran terbesar, ${f.year}${f.payroll ? "" : " (tanpa gaji)"}`}>
-        <p className="muted">Indeks pergeseran adalah persentase anggaran yang berpindah antarbidang dibanding tahun sebelumnya. Nilai 10 berarti 10% anggaran berpindah.</p>
-        {!comparable ? notComparableNote : (
+      <Section id="judul-peringkat" title={<>Sepuluh Daerah dengan <Term k="indeks">Indeks Pergeseran</Term> Tertinggi, {f.year}{f.payroll ? "" : " (tanpa gaji)"}</>}
+        sub="Nilai 10 berarti sekitar 10% anggaran daerah itu berpindah antarbidang dibanding tahun sebelumnya.">
+        {!comparable ? skipped : (
           <>
             <Status error={ranking.error} loading={ranking.loading} hasData={!!ranking.data} retry={ranking.retry} />
             {ranking.data && !ranking.error && <Ranking rows={ranking.data} gaji={gaji} />}
@@ -81,13 +85,13 @@ function Heatmap({ years, f, onPick }: { years: ShiftYear[]; f: FilterValue; onP
   const max = Math.max(1e-9, ...years.filter((y) => y.comparable).flatMap((y) => y.functions.map((x) => Math.abs(x.change))));
   const functions = years[0].functions;
   return (
-    <Section id="judul-peta" title={`Perubahan porsi tiap bidang${f.payroll ? "" : " (tanpa gaji)"}`}>
-      <p className="muted">Setiap kotak adalah selisih porsi dibanding tahun sebelumnya. Klik kotak untuk melihat daerah penyebabnya.</p>
+    <Section id="judul-peta" title={`Matriks Perubahan Porsi per Bidang${f.payroll ? "" : " (tanpa gaji)"}`}
+      sub={<>Setiap kotak adalah selisih porsi dibanding tahun sebelumnya, dalam <Term k="poin">poin</Term>. Klik kotak untuk melihat daerah penyebabnya.</>}>
       <ul className="legend">
         <li><span className="key" style={heat(-max, max)} />Porsi turun (paling gelap {points(-max)})</li>
-        <li><span className="key" style={{ ...heat(0, max), border: "1px solid var(--axis)" }} />Hampir tetap</li>
+        <li><span className="key" style={{ ...heat(0, max), border: "1px solid var(--line-strong)" }} />Hampir tetap</li>
         <li><span className="key" style={heat(max, max)} />Porsi naik (paling gelap {points(max)})</li>
-        <li><span className="key hatch" style={{ border: "1px solid var(--axis)" }} />Tidak sebanding</li>
+        <li><span className="key hatch" style={{ border: "1px solid var(--line-strong)" }} /><Term k="sebanding">Tidak sebanding</Term></li>
       </ul>
       <div className="scroll" tabIndex={0} role="region" aria-labelledby="judul-peta">
         <table className="heat">
@@ -120,26 +124,26 @@ function DriverLists({ d, gaji }: { d: Drivers; gaji: string }) {
   );
   return (
     <>
-      <p>Perubahan porsi: <strong>{points(d.change)}</strong>. Angka di samping nama adalah sumbangan daerah itu; jumlah sumbangan semua daerah sama dengan perubahan porsi.</p>
+      <p className="muted">Perubahan porsi nasional: <strong>{points(d.change)}</strong>. Angka di samping nama adalah sumbangan daerah itu; jumlah semua sumbangan sama dengan perubahan porsi.</p>
       <div className="split">
-        <div><h3>Paling menaikkan</h3>{list(d.up, "Tidak ada daerah yang menaikkan porsi ini.")}</div>
-        <div><h3>Paling menurunkan</h3>{list(d.down, "Tidak ada daerah yang menurunkan porsi ini.")}</div>
+        <div><h3>Kontribusi Kenaikan Terbesar</h3>{list(d.up, "Tidak ada daerah yang menaikkan porsi ini.")}</div>
+        <div><h3>Kontribusi Penurunan Terbesar</h3>{list(d.down, "Tidak ada daerah yang menurunkan porsi ini.")}</div>
       </div>
     </>
   );
 }
 
-function RupiahChange({ year }: { year: ShiftYear }) {
+function RupiahChange({ year, skipped }: { year: ShiftYear; skipped: ReactNode }) {
   const max = Math.max(1, ...year.functions.flatMap((x) => [Math.abs(x.payrollChange), Math.abs(x.nonPayrollChange)]));
   const bar = (v: number) => {
     const w = (Math.abs(v) / max) * 50;
     return { left: `${v < 0 ? 50 - w : 50}%`, width: `${w}%` };
   };
   return (
-    <Section id="judul-rupiah" title={`Perubahan rupiah tiap bidang, ${year.year - 1}→${year.year}`}>
-      {!year.comparable ? <p className="note">Perubahan {year.year - 1}→{year.year} <strong>{NOT_COMPARABLE}</strong> karena klasifikasi bidang berubah, jadi grafik ini tidak ditampilkan.</p> : (
+    <Section id="judul-rupiah" title={`Perubahan Nominal Anggaran per Bidang, ${year.year - 1}→${year.year}`}>
+      {!year.comparable ? skipped : (
         <>
-          <p className="muted">Kenaikan ke kanan, penurunan ke kiri. Selalu menampilkan gaji dan nongaji, apa pun pilihan gaji di atas.</p>
+          <p className="sub muted">Kenaikan ke kanan, penurunan ke kiri. Selalu menampilkan gaji dan nongaji, apa pun pilihan gaji di atas.</p>
           <ul className="legend">
             <li><span className="key" style={{ background: "var(--base)" }} />Gaji (belanja pegawai)</li>
             <li><span className="key" style={{ background: "var(--s1)" }} />Nongaji</li>

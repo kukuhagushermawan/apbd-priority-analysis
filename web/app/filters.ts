@@ -37,7 +37,16 @@ export function apiQuery(f: FilterValue, extra: Record<string, string> = {}) {
   return q.toString();
 }
 
-/** Kode provinsi dan jenis tiap daerah, untuk mengetahui di browser apakah pilihan kosong. */
-export type RegionKey = [string, RegionType];
+/** Kode provinsi, jenis, dan tahun yang tersedia untuk tiap daerah, untuk menghitung jumlah daerah di browser. */
+export type RegionKey = [string, RegionType, number[]];
 export const countMatching = (keys: RegionKey[], f: FilterValue) =>
   keys.filter(([p, t]) => (f.type === "semua" || t === f.type) && (!f.province || p === f.province)).length;
+
+/** Jumlah daerah per jenis yang punya data pada satu tahun, sesuai pilihan jenis dan provinsi. */
+export function countByType(keys: RegionKey[], f: FilterValue, year: number) {
+  const counts: Record<RegionType, number> = { provinsi: 0, kabupaten: 0, kota: 0 };
+  for (const [p, t, years] of keys) {
+    if ((f.type === "semua" || t === f.type) && (!f.province || p === f.province) && years.includes(year)) counts[t]++;
+  }
+  return counts;
+}

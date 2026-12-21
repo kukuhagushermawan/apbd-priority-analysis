@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { groupProfiles } from "../../lib/data.ts";
 import { Kelompok } from "./Kelompok.tsx";
+import { PageHead, Term } from "../ui.tsx";
 
 export const metadata: Metadata = { title: "Kelompok Daerah" };
 
@@ -8,8 +9,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const { jenis } = await searchParams;
   return (
     <>
-      <h1>Kelompok Daerah</h1>
-      <p>Daerah mana yang pola anggaran dan kondisi keuangannya mirip?</p>
+      <PageHead title="Kelompok Daerah" lead={<>Pengelompokan daerah berdasarkan kemiripan pola anggaran dan <Term k="kemandirian">kemandirian keuangan</Term>. Kelompok dibentuk otomatis, bukan kategori resmi.</>} />
       <Kelompok profiles={{ kabkota: groupProfiles("kabkota"), provinsi: groupProfiles("provinsi") }} initial={jenis === "provinsi" ? "provinsi" : "kabkota"} />
     </>
   );

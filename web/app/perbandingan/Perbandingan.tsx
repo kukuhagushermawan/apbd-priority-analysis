@@ -4,6 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { pct, points, rupiah, sum, type RegionType } from "../../lib/calc.ts";
 import { findRegion } from "../../lib/search.ts";
 import { setQuery } from "../url.ts";
+import { Empty, ErrorBox, Loading, PayrollToggle, Seg } from "../shared.tsx";
+import { Icon } from "../icons.tsx";
+import { Note } from "../ui.tsx";
 
 const MAX = 4;
 const COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
@@ -67,13 +70,13 @@ export function Perbandingan({ regions, years, functions, initial }: Props) {
 
   return (
     <>
-      <div className="card">
+      <div className="card filters">
         <form className="controls" onSubmit={add}>
           <div>
             <label htmlFor="daerah">Tambah daerah (paling banyak {MAX})</label>
             <div className="row">
               <input id="daerah" list="daftar-daerah" value={text} disabled={picked.length >= MAX} placeholder="Contoh: Kab. Sleman" autoComplete="off" aria-describedby="petunjuk" style={{ flex: 1, minWidth: 160 }} onChange={(e) => setText(e.target.value)} />
-              <button disabled={picked.length >= MAX}>Tambah</button>
+              <button className="btn primary" disabled={picked.length >= MAX}><Icon name="plus" size={16} />Tambah</button>
             </div>
             <datalist id="daftar-daerah">{regions.map((r) => <option key={r.code} value={r.name} />)}</datalist>
           </div>
@@ -83,29 +86,23 @@ export function Perbandingan({ regions, years, functions, initial }: Props) {
           </div>
         </form>
         <p id="petunjuk" role="status" className="muted" style={{ margin: "8px 0" }}>{hint || (picked.length >= MAX ? "Hapus satu daerah untuk menambah yang lain." : "")}</p>
-        <ul className="legend" aria-label="Daerah yang dibandingkan">
+        <ul className="chips" aria-label="Daerah yang dibandingkan">
           {picked.map((p) => (
-            <li key={p.code} className="row">
-              <span><span className="key" style={{ background: COLORS[p.slot] }} /><Link prefetch={false} href={`/profil/${p.code}`}>{nameOf(p.code)}</Link></span>
-              <button aria-label={`Hapus ${nameOf(p.code)}`} onClick={() => { setPicked(picked.filter((q) => q.code !== p.code)); setHint(""); }}>Hapus</button>
+            <li key={p.code}>
+              <span className="key" style={{ background: COLORS[p.slot] }} /><Link prefetch={false} href={`/profil/${p.code}`}>{nameOf(p.code)}</Link>
+              <button type="button" aria-label={`Hapus ${nameOf(p.code)}`} onClick={() => { setPicked(picked.filter((q) => q.code !== p.code)); setHint(""); }}><Icon name="close" size={14} /></button>
             </li>
           ))}
         </ul>
-        <div className="row">
-          <div className="row" role="group" aria-label="Ukuran">
-            <button aria-pressed={!money} onClick={() => setMoney(false)}>Porsi</button>
-            <button aria-pressed={money} onClick={() => setMoney(true)}>Rupiah</button>
-          </div>
-          <div className="row" role="group" aria-label="Gaji">
-            <button aria-pressed={payroll} onClick={() => setPayroll(true)}>Dengan gaji</button>
-            <button aria-pressed={!payroll} onClick={() => setPayroll(false)}>Tanpa gaji</button>
-          </div>
+        <div className="filters-foot">
+          <div className="row"><span className="muted">Ukuran</span><Seg label="Ukuran" value={money} onChange={setMoney} options={[[false, "Porsi"], [true, "Rupiah"]]} /></div>
+          <PayrollToggle payroll={payroll} onChange={setPayroll} />
         </div>
       </div>
 
-      {picked.length < 2 && <p className="card" role="status">Pilih paling sedikit dua daerah untuk mulai membandingkan.</p>}
-      {picked.length >= 2 && error && <div className="card" role="alert"><p>Data gagal dimuat. Periksa koneksi Anda.</p><button onClick={() => setAttempt(attempt + 1)}>Coba lagi</button></div>}
-      {picked.length >= 2 && !error && !profiles && <p className="card" role="status">Memuat data…</p>}
+      {picked.length < 2 && <Empty>Pilih paling sedikit dua daerah untuk mulai membandingkan.</Empty>}
+      {picked.length >= 2 && error && <ErrorBox message="Periksa koneksi Anda." retry={() => setAttempt(attempt + 1)} />}
+      {picked.length >= 2 && !error && !profiles && <Loading />}
       {picked.length >= 2 && !error && profiles && <Hasil {...{ profiles, year, payroll, money, functions }} colors={picked.map((p) => COLORS[p.slot])} />}
     </>
   );
@@ -125,11 +122,12 @@ function Hasil({ profiles, colors, year, payroll, money, functions }: { profiles
 
   return (
     <>
-      {types.length > 1 && <p className="note">Jenis daerah yang dipilih berbeda ({types.join(", ")}). {types.includes("provinsi") ? "Urusan yang ditangani provinsi tidak sama dengan kabupaten atau kota" : "Kebutuhan kabupaten dan kota tidak selalu sama"}, jadi perbedaan porsinya wajar.</p>}
-      {missing.length > 0 && <p className="note">Data {year} belum ada untuk {missing.join(", ")}, karena daerah ini baru tercatat mulai 2023.</p>}
+      {types.length > 1 && <Note title="Jenis daerah berbeda.">{types.includes("provinsi") ? "Urusan provinsi tidak sama dengan kabupaten atau kota" : "Kebutuhan kabupaten dan kota tidak selalu sama"}, jadi perbedaan porsinya wajar.</Note>}
+      {missing.length > 0 && <Note title={`Data ${year} belum ada untuk ${missing.join(", ")}.`}>Daerah ini baru tercatat mulai 2023.</Note>}
 
       <section className="card" aria-labelledby="judul-banding">
-        <h2 id="judul-banding">{money ? "Belanja" : "Porsi belanja"} tiap bidang, {year}{payroll ? "" : " (tanpa gaji)"}</h2>
+        <div className="card-head"><div><h2 id="judul-banding">{money ? "Belanja" : "Porsi Belanja"} per Bidang, {year}{payroll ? "" : " (tanpa gaji)"}</h2>
+          <p className="sub">{money ? "Anggaran tiap bidang dalam rupiah." : "Bagian anggaran tiap bidang dari total belanja masing-masing daerah."} Satu warna untuk satu daerah.</p></div></div>
         <ul className="legend">{columns.map((c) => <li key={c.name}><span className="key" style={{ background: c.color }} />{c.name}</li>)}</ul>
         <div className="bars">
           {functions.map((f, i) => (
@@ -149,7 +147,8 @@ function Hasil({ profiles, colors, year, payroll, money, functions }: { profiles
       </section>
 
       <section className="card" aria-labelledby="judul-selisih">
-        <h2 id="judul-selisih">Selisih porsi terhadap {base.name}, {year}{payroll ? "" : " (tanpa gaji)"}</h2>
+        <div className="card-head"><div><h2 id="judul-selisih">Selisih Porsi terhadap {base.name}, {year}{payroll ? "" : " (tanpa gaji)"}</h2>
+          <p className="sub">Angka kecil di bawah porsi adalah selisihnya dengan {base.name}, dalam poin.</p></div></div>
         <div className="scroll" tabIndex={0} role="region" aria-labelledby="judul-selisih">
           <table className="wrap">
             <thead><tr><th scope="col">Bidang</th>{columns.map((c) => <th scope="col" key={c.name}>{c.name}</th>)}</tr></thead>

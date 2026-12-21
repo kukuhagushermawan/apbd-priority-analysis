@@ -10,7 +10,7 @@ export function Filters({ value, onChange, options, yearLabel = "Tahun" }: {
 }) {
   const set = (patch: Partial<FilterValue>) => onChange({ ...value, ...patch });
   return (
-    <div className="card">
+    <div className="card filters">
       <div className="controls">
         <div>
           <label htmlFor="f-tahun">{yearLabel}</label>
@@ -38,7 +38,7 @@ export function Filters({ value, onChange, options, yearLabel = "Tahun" }: {
           </select>
         </div>
       </div>
-      <div className="row" style={{ justifyContent: "space-between", marginTop: 12 }}>
+      <div className="filters-foot">
         <PayrollToggle payroll={value.payroll} onChange={(payroll) => set({ payroll })} />
         <span id="f-provinsi-info" className="muted">Memilih provinsi mencakup pemerintah provinsi serta kabupaten dan kota di dalamnya.</span>
       </div>

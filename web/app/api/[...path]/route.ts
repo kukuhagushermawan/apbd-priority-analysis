@@ -1,5 +1,5 @@
 // Seluruh endpoint SRS bagian 6.
-import { FIRST_COMPARABLE_YEAR, aggregate, amounts, csv, drivers, kindOf, median, shares, shiftIndex, sum, type Kind } from "../../../lib/calc.ts";
+import { FIRST_COMPARABLE_YEAR, aggregate, amounts, csv, drivers, median, shares, shiftIndex, sum, type Kind } from "../../../lib/calc.ts";
 import { BASE_YEAR, byCode, data, groupLabel, groupProfiles, simulationParts } from "../../../lib/data.ts";
 
 class ApiError extends Error {

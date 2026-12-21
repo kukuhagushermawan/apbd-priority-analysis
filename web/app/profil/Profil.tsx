@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { indexValue, pct, points, rupiah, sum, type RegionType } from "../../lib/calc.ts";
-import { FUNCTION_COLORS, FunctionLegend, PayrollToggle, Section, SharesTable, StackedShares, Status, useApi, type Fn } from "../shared.tsx";
+import { FUNCTION_COLORS, FunctionLegend, PayrollToggle, Seg, Section, SharesTable, StackedShares, Status, useApi, type Fn } from "../shared.tsx";
+import { Icon } from "../icons.tsx";
+import { Delta, Kpi, Note, PageHead, Term } from "../ui.tsx";
 import { setQuery } from "../url.ts";
 
 type Named = { code: number; name: string; value: number };
@@ -36,19 +38,18 @@ export function Profil({ region, functions, initial }: { region: RegionInfo; fun
 
   return (
     <>
-      <p className="muted" style={{ margin: "8px 0 0" }}><Link href={`/profil${payroll ? "" : "?gaji=tanpa"}`}>Profil Daerah</Link> › {region.province}</p>
-      <h1>{region.name}</h1>
-      <p>{TYPE_NAMES[region.type]} di {region.province}.</p>
+      <PageHead kicker={<><Link href={`/profil${payroll ? "" : "?gaji=tanpa"}`}>Profil Daerah</Link> › {region.province}</>}
+        title={region.name} lead={`${TYPE_NAMES[region.type]} di ${region.province}. Pembagian anggaran selama lima tahun dan perbandingannya dengan daerah sejenis.`} />
 
-      {NEW_PROVINCES[region.code] && <p className="note"><strong>Data mulai 2023.</strong> Provinsi ini dibentuk dari pemekaran Provinsi {NEW_PROVINCES[region.code]} pada 2022, jadi belum punya APBD 2022.</p>}
+      {NEW_PROVINCES[region.code] && <Note title="Data mulai 2023.">Provinsi ini dibentuk dari pemekaran Provinsi {NEW_PROVINCES[region.code]} pada 2022, jadi belum punya APBD 2022.</Note>}
       {PARENT_PROVINCES[region.code] && (
-        <p className="note"><strong>Pemekaran wilayah.</strong> Pada 2022, sebagian wilayah provinsi ini menjadi {PARENT_PROVINCES[region.code].children}. Karena itu, anggaran 2023 sekitar {PARENT_PROVINCES[region.code].drop}% lebih kecil daripada 2022. Penurunan itu bukan pemotongan anggaran biasa.</p>
+        <Note title="Pemekaran wilayah.">Pada 2022, sebagian wilayah provinsi ini menjadi {PARENT_PROVINCES[region.code].children}. Karena itu anggaran 2023 sekitar {PARENT_PROVINCES[region.code].drop}% lebih kecil daripada 2022, bukan karena dipotong.</Note>
       )}
 
-      <div className="card row" style={{ justifyContent: "space-between" }}>
+      <div className="card filters row" style={{ justifyContent: "space-between" }}>
         <div className="row">
           <label htmlFor="p-tahun" style={{ margin: 0 }}>Tahun</label>
-          <select id="p-tahun" value={year} style={{ width: "auto" }} onChange={(e) => setYear(+e.target.value)}>
+          <select id="p-tahun" value={year} style={{ width: 120 }} onChange={(e) => setYear(+e.target.value)}>
             {(api.data?.years ?? [{ year }]).map((y) => <option key={y.year} value={y.year}>{y.year}</option>)}
           </select>
         </div>
@@ -62,12 +63,12 @@ export function Profil({ region, functions, initial }: { region: RegionInfo; fun
         </div>
       )}
 
-      <Section id="judul-lanjut" title="Lanjutkan">
+      <Section id="judul-lanjut" title="Analisis Lanjutan">
         <ul className="links">
-          <li><Link href={`/simulasi?scope=region&id=${region.code}`}>Coba skenario 2027 untuk daerah ini</Link></li>
-          <li><Link href={`/perbandingan?daerah=${region.code}${gaji}`}>Bandingkan dengan daerah lain</Link></li>
-          <li><a href={`/api/regions/${region.code}/csv`} download>Unduh data semua tahun (CSV)</a></li>
-          <li><Link href={`/profil${payroll ? "" : "?gaji=tanpa"}`}>Cari daerah lain</Link></li>
+          <li><Link href={`/simulasi?scope=region&id=${region.code}`}><Icon name="simulation" size={18} />Coba skenario 2027 untuk daerah ini</Link></li>
+          <li><Link href={`/perbandingan?daerah=${region.code}${gaji}`}><Icon name="compare" size={18} />Bandingkan dengan daerah lain</Link></li>
+          <li><a href={`/api/regions/${region.code}/csv`} download><Icon name="download" size={18} />Unduh data semua tahun (CSV)</a></li>
+          <li><Link href={`/profil${payroll ? "" : "?gaji=tanpa"}`}><Icon name="search" size={18} />Cari daerah lain</Link></li>
         </ul>
       </Section>
     </>
@@ -81,36 +82,28 @@ function Hasil({ region, years, year, payroll, functions }: { region: RegionInfo
   const rows = years.map((y) => ({ year: y.year, shares: y.shares.map((s) => s.value) }));
   const peers = region.type === "provinsi" ? "provinsi" : region.type;
 
-  let rise: { title: string; detail: string };
-  if (!prev) rise = { title: "–", detail: "Belum ada data pembanding" };
-  else if (!cur.comparable) rise = { title: "Tidak sebanding", detail: `Perubahan ${prev.year}→${cur.year} tidak sebanding karena klasifikasi bidang berubah` };
-  else {
-    const changes = cur.shares.map((s, i) => ({ name: s.name, change: s.value - prev.shares[i].value }));
-    const top = changes.reduce((a, b) => (b.change > a.change ? b : a));
-    rise = { title: top.name, detail: `${points(top.change)} dibanding ${prev.year}${suffix}` };
-  }
-
   return (
     <>
       <div className="stats">
-        <div className="card">Total belanja {cur.year}<b>{rupiah(cur.spending)}</b>
-          <span className="muted">{prev ? `${cur.spending >= prev.spending ? "+" : "−"}${pct(Math.abs((cur.spending - prev.spending) / prev.spending) * 100)} dibanding ${prev.year}` : "Dengan gaji"}</span></div>
-        <div className="card">Porsi gaji<b>{pct(cur.payrollShare)}</b><span className="muted">Belanja pegawai {rupiah(cur.payroll)}</span></div>
-        <div className="card">Kemandirian keuangan<b>{pct(cur.selfReliance)}</b><span className="muted">Pendapatan asli daerah ÷ pendapatan</span></div>
-        <div className="card">Kelompok daerah<b style={{ fontSize: "1.05rem" }}>{region.groupName}</b>
-          <Link className="muted" href={`/kelompok${region.type === "provinsi" ? "?jenis=provinsi" : ""}`}>Lihat daerah yang mirip</Link></div>
-        <div className="card">Porsi paling naik<b>{rise.title}</b><span className="muted">{rise.detail}</span></div>
+        <Kpi label={`Total belanja ${cur.year}`} value={rupiah(cur.spending)}
+          detail={prev ? <><Delta value={cur.spending - prev.spending} text={`${cur.spending >= prev.spending ? "+" : "−"}${pct(Math.abs((cur.spending - prev.spending) / prev.spending) * 100)}`} /> dari {prev.year}</> : "Tahun pertama data"} />
+        <Kpi label={<>Porsi <Term k="gaji">gaji</Term> {cur.year}</>} value={pct(cur.payrollShare)} detail={`Belanja pegawai ${rupiah(cur.payroll)}`} />
+        <Kpi label={<><Term k="kemandirian">Kemandirian keuangan</Term> {cur.year}</>} value={pct(cur.selfReliance)} detail="Pendapatan asli daerah ÷ total pendapatan" />
+        <Kpi label={<Term k="kelompok">Kelompok daerah</Term>} value={region.groupName} small
+          detail={<Link href={`/kelompok${region.type === "provinsi" ? "?jenis=provinsi" : ""}`}>Lihat daerah yang mirip</Link>} />
       </div>
-      <p className="muted" style={{ marginTop: 12 }}>
-        Kemandirian sebelum dan sesudah 2025 tidak sepenuhnya sebanding: sejak 5 Januari 2025, opsen pajak kendaraan bermotor masuk ke pendapatan asli kabupaten dan kota, bukan lagi bagi hasil dari provinsi. Pendapatan transfer juga mencakup transfer antardaerah, bukan hanya dana dari pusat.
+      <p className="chart-foot" style={{ margin: "calc(var(--sp-2) * -1) 0 var(--sp-4)" }}>
+        Kemandirian mulai 2025 tidak sepenuhnya sebanding dengan tahun sebelumnya: sejak Januari 2025 opsen pajak kendaraan masuk ke pendapatan asli kabupaten dan kota.
       </p>
 
-      <Section id="judul-tahunan" title={`Porsi belanja tiap bidang, ${years[0].year}–${years.at(-1)!.year}${suffix}`}>
-        <FunctionLegend functions={functions} />
-        <StackedShares rows={rows} functions={functions} highlight={cur.year} label={`Grafik batang bertumpuk porsi sembilan bidang ${region.name} per tahun. Angka lengkap ada di tabel di bawahnya.`} />
-        {years[0].year < 2023 && <p className="muted" style={{ marginTop: 8 }}>Garis putus-putus menandai perubahan klasifikasi bidang antara 2022 dan 2023.</p>}
+      <Section id="judul-tahunan" title={`Komposisi Belanja per Bidang, ${years[0].year}–${years.at(-1)!.year}${suffix}`} sub="Setiap batang adalah 100% belanja satu tahun. Tahun yang dipilih diberi bingkai.">
+        <div className="chart-split">
+          <StackedShares rows={rows} functions={functions} highlight={cur.year} label={`Grafik batang bertumpuk porsi sembilan bidang ${region.name} per tahun. Angka lengkap ada di tabel di bawahnya.`} />
+          <FunctionLegend functions={functions} />
+        </div>
+        {years[0].year < 2023 && <p className="chart-foot">Garis putus-putus: angka 2022 dan 2023 tidak bisa dibandingkan langsung karena klasifikasi bidang berubah.</p>}
         <details>
-          <summary>Lihat angka</summary>
+          <summary>Tampilkan tabel data</summary>
           <SharesTable rows={rows} functions={functions} caption={`Porsi belanja tiap bidang ${region.name} per tahun`} />
         </details>
       </Section>
@@ -127,7 +120,8 @@ function PeerComparison({ cur, peers, suffix, name }: { cur: Year; peers: string
   const peak = Math.max(1e-9, ...cur.shares.map((s) => s.value), ...cur.peerMedian.map((s) => s.value));
   const bar = (v: number) => `${(v / peak) * 100}%`;
   return (
-    <Section id="judul-sejenis" title={`Dibanding nilai tengah ${peers} lain, ${cur.year}${suffix}`}>
+    <Section id="judul-sejenis" title={<>Perbandingan dengan <Term k="tengah">Nilai Tengah</Term> Daerah Sejenis, {cur.year}{suffix}</>}
+      sub="Batang biru adalah daerah ini, batang abu-abu adalah daerah sejenis pada umumnya.">
       <ul className="legend">
         <li><span className="key" style={{ background: "var(--s1)" }} />{name}</li>
         <li><span className="key" style={{ background: "var(--base)" }} />Nilai tengah semua {peers}</li>
@@ -159,8 +153,8 @@ function TypeTable({ cur, payroll, name }: { cur: Year; payroll: boolean; name: 
   const show = (v: number) => (asShare ? pct(total > 0 ? (v / total) * 100 : 0) : rupiah(v));
   const column = (k: string) => sum(cur.types.map((t) => t.amounts[k]));
   return (
-    <Section id="judul-jenis" title={`Belanja per bidang dan jenis, ${cur.year}${payroll ? "" : " (tanpa gaji)"}`}
-      actions={<div className="row" role="group" aria-label="Ukuran"><button aria-pressed={!asShare} onClick={() => setAsShare(false)}>Rupiah</button><button aria-pressed={asShare} onClick={() => setAsShare(true)}>Porsi</button></div>}>
+    <Section id="judul-jenis" title={`Belanja per Bidang dan Jenis Belanja, ${cur.year}${payroll ? "" : " (tanpa gaji)"}`}
+      actions={<Seg label="Ukuran" value={asShare} onChange={setAsShare} options={[[false, "Rupiah"], [true, "Porsi"]]} />}>
       <p className="muted">{asShare ? `Setiap angka adalah porsi dari total belanja ${name}${payroll ? "" : " tanpa gaji"}.` : "Nilai anggaran dalam rupiah."}{payroll ? "" : " Belanja pegawai tidak dihitung."}</p>
       <div className="scroll" tabIndex={0} role="region" aria-labelledby="judul-jenis">
         <table className="wrap">
@@ -185,7 +179,7 @@ function PayrollTrend({ years }: { years: Year[] }) {
   const scale = Math.max(60, ...years.map((y) => y.payrollShare)) * 1.05;
   const x = (v: number) => `${(v / scale) * 100}%`;
   return (
-    <Section id="judul-gaji" title="Porsi gaji per tahun">
+    <Section id="judul-gaji" title="Porsi Belanja Pegawai per Tahun" sub="Belanja pegawai dibagi total belanja daerah.">
       <div className="bars">
         {years.map((y) => (
           <div className="bar-row ref-row" key={y.year}>
@@ -207,7 +201,7 @@ function PayrollTrend({ years }: { years: Year[] }) {
 
 function Indicators({ years, suffix }: { years: Year[]; suffix: string }) {
   return (
-    <Section id="judul-indikator" title="Indikator per tahun">
+    <Section id="judul-indikator" title="Indikator Keuangan per Tahun" sub="Angka utama daerah ini dari tahun ke tahun.">
       <div className="scroll" tabIndex={0} role="region" aria-labelledby="judul-indikator">
         <table className="wrap">
           <thead><tr><th scope="col">Tahun</th><th scope="col">Total belanja</th><th scope="col">Pendapatan</th><th scope="col">Pendapatan transfer</th><th scope="col">Porsi gaji</th><th scope="col">Kemandirian keuangan</th><th scope="col">Indeks pergeseran{suffix}</th></tr></thead>

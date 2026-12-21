@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import { setQuery } from "../url.ts";
 import { csv, pct, points, rupiah, simulate, sum, type SimPart } from "../../lib/calc.ts";
+import { Empty, ErrorBox, Loading } from "../shared.tsx";
+import { Icon } from "../icons.tsx";
+import { Delta, Kpi, Note } from "../ui.tsx";
 
 type Scope = "all" | "group" | "region";
 type Result = { name: string; modelPassed: boolean; parts: SimPart[] };
@@ -62,7 +65,7 @@ export function Simulasi({ regions, groups, initial }: Props) {
 
   return (
     <>
-      <div className="card controls">
+      <div className="card filters controls">
         <div>
           <label htmlFor="cakupan">Cakupan</label>
           <select id="cakupan" value={scope} onChange={(e) => changeScope(e.target.value as Scope)}>
@@ -96,11 +99,11 @@ export function Simulasi({ regions, groups, initial }: Props) {
           </div>
         </div>
       </div>
-      <p className="note"><strong>Skenario berdasarkan pola 2024–2026, bukan prediksi.</strong> Porsi dihitung dengan gaji.</p>
+      <Note title="Skenario, bukan prediksi.">Hasil di bawah menjawab “bagaimana jika” dengan pola perubahan anggaran 2024–2026. Porsi dihitung dengan gaji.</Note>
 
-      {!ready && <p className="card" role="status">{search ? "Pilih salah satu nama dari daftar." : "Ketik nama daerah untuk memulai."}</p>}
-      {ready && error && <div className="card" role="alert"><p>{error}</p><button onClick={() => setAttempt(attempt + 1)}>Coba lagi</button></div>}
-      {ready && !error && !result && <p className="card" role="status">Memuat data…</p>}
+      {!ready && <Empty>{search ? "Pilih salah satu nama dari daftar." : "Ketik nama daerah untuk memulai."}</Empty>}
+      {ready && error && <ErrorBox message={error} retry={() => setAttempt(attempt + 1)} />}
+      {ready && !error && !result && <Loading />}
       {ready && result && <Hasil result={result} change={change} scope={scope} id={id} />}
     </>
   );
@@ -126,16 +129,17 @@ function Hasil({ result, change, scope, id }: { result: Result; change: number; 
 
   return (
     <>
-      {!result.modelPassed && <p className="note">Model belum lebih baik daripada porsi tetap, jadi skenario ini memakai porsi 2026 tanpa perubahan.</p>}
+      {!result.modelPassed && <Note>Metode belum lebih baik daripada porsi tetap, jadi skenario ini memakai porsi 2026 tanpa perubahan.</Note>}
       <div className="stats">
-        <div className="card">Total 2026<b>{rupiah(total2026)}</b><span className="muted">{result.name}</span></div>
-        <div className="card">Skenario total 2027<b>{rupiah(total2027)}</b><span className="muted">{rupiah(total2027 - total2026, true)}</span></div>
-        <div className="card">Porsi paling naik<b>{change ? sorted[0].name : "–"}</b><span className="muted">{change ? points(sorted[0].share2027 - sorted[0].share2026) : "Geser untuk memulai"}</span></div>
-        <div className="card">Porsi paling turun<b>{change ? sorted[8].name : "–"}</b><span className="muted">{change ? points(sorted[8].share2027 - sorted[8].share2026) : "Geser untuk memulai"}</span></div>
+        <Kpi label="Total belanja 2026" value={rupiah(total2026)} detail={result.name} />
+        <Kpi label="Skenario total 2027" value={rupiah(total2027)} detail={`${change > 0 ? "+" : ""}${change}% dari 2026 (${rupiah(total2027 - total2026, true)})`} />
+        <Kpi label="Porsi paling naik" value={change ? sorted[0].name : "–"} small detail={change ? <><Delta value={sorted[0].share2027 - sorted[0].share2026} text={points(sorted[0].share2027 - sorted[0].share2026)} /> dari 2026</> : "Geser penggeser untuk memulai"} />
+        <Kpi label="Porsi paling turun" value={change ? sorted[8].name : "–"} small detail={change ? <><Delta value={sorted[8].share2027 - sorted[8].share2026} text={points(sorted[8].share2027 - sorted[8].share2026)} /> dari 2026</> : "Geser penggeser untuk memulai"} />
       </div>
 
       <section className="card" aria-labelledby="judul-porsi">
-        <h2 id="judul-porsi">Porsi tiap bidang, 2026 dan skenario 2027</h2>
+        <div className="card-head"><div><h2 id="judul-porsi">Porsi Belanja per Bidang: 2026 dan Skenario 2027</h2>
+          <p className="sub">Batang abu-abu adalah porsi 2026, batang biru adalah skenario 2027.</p></div></div>
         <ul className="legend">
           <li><span className="key" style={{ background: "var(--base)" }} />2026</li>
           <li><span className="key" style={{ background: "var(--s1)" }} />Skenario 2027</li>
@@ -165,9 +169,9 @@ function Hasil({ result, change, scope, id }: { result: Result; change: number; 
       </section>
 
       <section className="card" aria-labelledby="judul-rupiah">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h2 id="judul-rupiah">Perkiraan rupiah tiap bidang</h2>
-          <button onClick={download}>Unduh CSV</button>
+        <div className="card-head">
+          <div><h2 id="judul-rupiah">Nominal Anggaran per Bidang dalam Skenario</h2><p className="sub">Anggaran 2026 dan hasil skenario 2027 dalam rupiah.</p></div>
+          <button type="button" onClick={download}><Icon name="download" size={16} />Unduh CSV</button>
         </div>
         <div className="scroll" tabIndex={0} role="region" aria-labelledby="judul-rupiah">
           <table>

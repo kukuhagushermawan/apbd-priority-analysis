@@ -1,14 +1,19 @@
 "use client";
-// Komponen bersama halaman 1–3: warna bidang, pemuatan data, pesan keadaan, dan grafik.
+// Komponen bersama: warna bidang, pemuatan data, pesan keadaan, pilihan gaji, dan grafik.
 import { useEffect, useState, type ReactNode } from "react";
 import { FIRST_COMPARABLE_YEAR, pct } from "../lib/calc.ts";
+import { Icon } from "./icons.tsx";
+import { Term } from "./ui.tsx";
 
 export type Fn = { code: number; name: string };
 
-/** Warna tetap per kode bidang (FR-GEN-09). Pakai ini di setiap grafik yang diwarnai per bidang. */
+/**
+ * Warna tetap per kode bidang (FR-GEN-09). Pakai ini di setiap grafik yang diwarnai per bidang.
+ * Navy, biru, teal, emas, dan abu dengan saturasi rendah; warna bertetangga di grafik tumpuk dibuat kontras.
+ */
 export const FUNCTION_COLORS: Record<number, string> = {
-  1: "#4e79a7", 3: "#9c755f", 4: "#f28e2b", 5: "#59a14f", 6: "#b07aa1",
-  7: "#e15759", 8: "#edc948", 10: "#76b7b2", 11: "#ff9da7",
+  1: "#1f3d5e", 3: "#8794a3", 4: "#d2a149", 5: "#a9cbc2", 6: "#4f8a7e",
+  7: "#a5bfdc", 8: "#e6d3a8", 10: "#3d6fa8", 11: "#8b7763",
 };
 
 /** Warna teks (hitam atau putih) dengan kontras terbaik di atas warna latar. */
@@ -60,30 +65,63 @@ export function useApi<T>(url: string | null) {
 
 /** Pesan memuat dan gagal (FR-GEN-08). Mengembalikan null bila data siap. */
 export function Status({ error, loading, hasData, retry }: { error: string; loading: boolean; hasData: boolean; retry: () => void }) {
-  if (error) return <div className="card" role="alert"><p>{error}</p><button onClick={retry}>Coba lagi</button></div>;
-  if (!hasData && loading) return <p className="card" role="status">Memuat data…</p>;
+  if (error) return <ErrorBox message={error} retry={retry} />;
+  if (!hasData && loading) return <Loading />;
   return null;
 }
 
-export function PayrollToggle({ payroll, onChange }: { payroll: boolean; onChange: (v: boolean) => void }) {
+export function Loading({ text = "Memuat data…" }: { text?: string }) {
+  return <div className="card state" role="status"><span className="spinner" aria-hidden="true" />{text}</div>;
+}
+
+export function ErrorBox({ message, retry }: { message: string; retry: () => void }) {
   return (
-    <div className="row" role="group" aria-label="Gaji">
-      <button aria-pressed={payroll} onClick={() => onChange(true)}>Dengan gaji</button>
-      <button aria-pressed={!payroll} onClick={() => onChange(false)}>Tanpa gaji</button>
+    <div className="card state error" role="alert">
+      <p><strong>Data belum bisa ditampilkan.</strong> {message}</p>
+      <button type="button" onClick={retry}><Icon name="refresh" size={16} />Coba lagi</button>
     </div>
   );
 }
 
-export function Section({ id, title, children, actions }: { id: string; title: ReactNode; children: ReactNode; actions?: ReactNode }) {
+/** Pesan bila pilihan tidak menghasilkan data. */
+export function Empty({ children }: { children: ReactNode }) {
+  return <div className="card state" role="status"><Icon name="info" />{children}</div>;
+}
+
+export function PayrollToggle({ payroll, onChange }: { payroll: boolean; onChange: (v: boolean) => void }) {
   return (
-    <section className="card" aria-labelledby={id}>
-      <div className="row" style={{ justifyContent: "space-between" }}><h2 id={id}>{title}</h2>{actions}</div>
+    <div className="row">
+      <span className="muted"><Term k="gaji">Gaji</Term></span>
+      <Seg label="Gaji" value={payroll} onChange={onChange} options={[[true, "Dengan gaji"], [false, "Tanpa gaji"]]} />
+    </div>
+  );
+}
+
+/** Pilihan beberapa tombol, misalnya Porsi / Rupiah. */
+export function Seg<T>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([v, name]) => <button type="button" key={name} aria-pressed={v === value} onClick={() => onChange(v)}>{name}</button>)}
+    </div>
+  );
+}
+
+/** Kartu berjudul. "sub" adalah satu kalimat yang menjelaskan cara membaca isinya. */
+export function Section({ id, title, sub, children, actions, className }: {
+  id: string; title: ReactNode; sub?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string;
+}) {
+  return (
+    <section className={className ? `card ${className}` : "card"} aria-labelledby={id}>
+      <div className="card-head">
+        <div><h2 id={id}>{title}</h2>{sub && <p className="sub">{sub}</p>}</div>
+        {actions}
+      </div>
       {children}
     </section>
   );
 }
 
-const BREAK_LABEL = "Klasifikasi berubah";
+const BREAK_LABEL = "Tidak sebanding: klasifikasi berubah";
 /** Posisi x garis batas 2022|2023 bila kedua tahun ada (FR-RNG-04). */
 function breakX(years: number[], x: (i: number) => number) {
   const i = years.indexOf(FIRST_COMPARABLE_YEAR - 1);
@@ -100,7 +138,7 @@ export function StackedShares({ rows, functions, highlight, label }: {
   const y = (v: number) => T + plotH - (v / 100) * plotH;
   const cut = breakX(rows.map((r) => r.year), x);
   return (
-    <div className="plot">
+    <div className="plot stack">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {[0, 25, 50, 75, 100].map((v) => (
           <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end">{v}%</text></g>
@@ -141,30 +179,41 @@ function BreakLine({ x, top, bottom }: { x: number; top: number; bottom: number 
   );
 }
 
-/** Grafik garis satu bidang. Ruas 2022→2023 digambar putus-putus karena tidak sebanding. */
-export function TrendLine({ points, color, label }: { points: { year: number; value: number }[]; color: string; label: string }) {
-  const W = 640, H = 260, L = 52, R = 24, T = 34, B = 34, plotH = H - T - B;
-  const values = points.map((p) => p.value);
-  const min = Math.min(...values), max = Math.max(...values), pad = Math.max((max - min) * 0.3, 1);
-  const lo = Math.max(0, min - pad), hi = max + pad;
-  const step = (W - L - R) / Math.max(1, points.length);
-  const x = (i: number) => L + step * i + step / 2;
+export type Series = { name: string; color: string; points: { year: number; value: number }[] };
+
+/** Grafik garis porsi satu atau beberapa bidang. Ruas 2022→2023 digambar putus-putus karena tidak sebanding. */
+export function TrendLine({ series, label }: { series: Series[]; label: string }) {
+  const W = 480, H = 250, L = 46, R = 64, T = 34, B = 30, plotH = H - T - B;
+  const years = series[0].points.map((p) => p.year);
+  const values = series.flatMap((s) => s.points.map((p) => p.value));
+  // Garis bantu di angka bulat (kelipatan 1, 2, 5, atau 10 poin)
+  const min = Math.min(...values), max = Math.max(...values);
+  const tick = [1, 2, 5, 10].find((s) => (max - min) / s <= 4) ?? 20;
+  const lo = Math.max(0, Math.floor(min / tick) * tick - (min % tick === 0 ? tick : 0)), hi = Math.ceil(max / tick) * tick + (max % tick === 0 ? tick : 0);
+  const step = (W - L - R) / Math.max(1, years.length - 1);
+  const x = (i: number) => L + step * i;
   const y = (v: number) => T + plotH - ((v - lo) / (hi - lo)) * plotH;
-  const ticks = [0, 1, 2, 3].map((k) => lo + ((hi - lo) * k) / 3);
-  const cut = breakX(points.map((p) => p.year), x);
+  const ticks = Array.from({ length: Math.round((hi - lo) / tick) + 1 }, (_, k) => lo + k * tick);
+  const cut = years.length > 1 && years[1] === FIRST_COMPARABLE_YEAR - 1 && years[0] === FIRST_COMPARABLE_YEAR - 2 ? (x(0) + x(1)) / 2 : null;
+  // Label nilai terakhir di kanan garis, digeser bila dua label bertumpuk
+  const ends = series.map((s) => y(s.points.at(-1)!.value));
+  if (ends.length === 2 && Math.abs(ends[0] - ends[1]) < 16) {
+    const mid = (ends[0] + ends[1]) / 2, up = ends[0] <= ends[1] ? 0 : 1;
+    ends[up] = mid - 8; ends[1 - up] = mid + 8;
+  }
   return (
     <div className="plot">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end">{pct(v)}</text></g>)}
-        {points.slice(1).map((p, i) => {
-          const broken = p.year === FIRST_COMPARABLE_YEAR - 1;
-          return <line key={p.year} x1={x(i)} y1={y(points[i].value)} x2={x(i + 1)} y2={y(p.value)} stroke={broken ? "var(--axis)" : color} strokeWidth={3} strokeDasharray={broken ? "6 5" : undefined} />;
-        })}
-        {points.map((p, i) => (
-          <g key={p.year}>
-            <circle cx={x(i)} cy={y(p.value)} r={5} fill={color} style={{ cursor: "default", stroke: "var(--ink)" }} />
-            <text x={x(i)} y={y(p.value) - 12} textAnchor="middle" style={{ fill: "var(--ink)" }}>{pct(p.value)}</text>
-            <text x={x(i)} y={H - 10} textAnchor="middle">{p.year}</text>
+        {ticks.map((v) => <g key={v}><line x1={L} x2={W - R + 8} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} textAnchor="end">{v}%</text></g>)}
+        {years.map((year, i) => <text key={year} x={x(i)} y={H - 8} textAnchor="middle">{year}</text>)}
+        {series.map((s, k) => (
+          <g key={s.name}>
+            {s.points.slice(1).map((p, i) => {
+              const broken = p.year === FIRST_COMPARABLE_YEAR - 1;
+              return <line key={p.year} x1={x(i)} y1={y(s.points[i].value)} x2={x(i + 1)} y2={y(p.value)} stroke={broken ? "var(--line-strong)" : s.color} strokeWidth={2.5} strokeDasharray={broken ? "5 4" : undefined} />;
+            })}
+            {s.points.map((p, i) => <circle key={p.year} cx={x(i)} cy={y(p.value)} r={3.5} fill={s.color} style={{ cursor: "default" }}><title>{`${s.name} ${p.year}: ${pct(p.value)}`}</title></circle>)}
+            <text x={x(years.length - 1) + 10} y={ends[k] + 4} style={{ fill: s.color, fontWeight: 700 }}>{pct(s.points.at(-1)!.value)}</text>
           </g>
         ))}
         {cut !== null && <BreakLine x={cut} top={T - 4} bottom={H - B + 4} />}

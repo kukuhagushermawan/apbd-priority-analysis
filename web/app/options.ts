@@ -8,7 +8,7 @@ export const provinces = data.regions.filter((r) => r.type === "provinsi").map((
 export const provinceCodes = provinces.map((p) => p.code);
 export const functionCodes = data.functions.map((f) => f.code);
 
-export const regionKeys: RegionKey[] = data.regions.map((r) => [r.code.slice(0, 2), r.type]);
+export const regionKeys: RegionKey[] = data.regions.map((r) => [r.code.slice(0, 2), r.type, data.years.filter((y) => r.years[y])]);
 
 /** Dana antardaerah yang terhitung dua kali per tahun (akun 4202 di s[6]; FR-RNG-06). */
 export type Transfer = { amount: number; share: number };

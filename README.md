@@ -5,6 +5,8 @@ dialokasikan pada 2022–2026. Pengguna dapat melihat komposisi dan tren porsi b
 membuka profil satu daerah, membandingkan beberapa daerah, melihat kelompok daerah yang polanya mirip, dan mencoba
 skenario anggaran 2027. Semua angka adalah anggaran, bukan realisasi.
 
+**Situs:** https://apbd-priority-analysis.vercel.app
+
 Proyek capstone, Universitas Gadjah Mada. Kebutuhan bisnis ada di
 [BRD](docs/BRD_Dashboard_Prioritas_Belanja_Daerah_v1.0.pdf) dan spesifikasi perangkat lunaknya di
 [SRS](docs/SRS_Dashboard_Prioritas_Belanja_Daerah_v1.0.pdf).

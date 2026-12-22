@@ -103,7 +103,7 @@ export function Simulasi({ regions, groups, initial }: Props) {
 
       {!ready && <Empty>{search ? "Pilih salah satu nama dari daftar." : "Ketik nama daerah untuk memulai."}</Empty>}
       {ready && error && <ErrorBox message={error} retry={() => setAttempt(attempt + 1)} />}
-      {ready && !error && !result && <Loading />}
+      {ready && !error && !result && <Loading tall />}
       {ready && result && <Hasil result={result} change={change} scope={scope} id={id} />}
     </>
   );

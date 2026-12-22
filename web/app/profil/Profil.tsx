@@ -56,7 +56,7 @@ export function Profil({ region, functions, initial }: { region: RegionInfo; fun
         <PayrollToggle payroll={payroll} onChange={setPayroll} />
       </div>
 
-      <Status error={api.error} loading={api.loading} hasData={!!api.data} retry={api.retry} />
+      <Status error={api.error} loading={api.loading} hasData={!!api.data} retry={api.retry} tall />
       {api.data && !api.error && (
         <div aria-busy={api.loading} style={{ opacity: api.loading ? 0.6 : 1 }}>
           <Hasil region={region} years={api.data.years} year={year} payroll={payroll} functions={functions} />

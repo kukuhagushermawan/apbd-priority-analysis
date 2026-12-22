@@ -64,14 +64,16 @@ export function useApi<T>(url: string | null) {
 }
 
 /** Pesan memuat dan gagal (FR-GEN-08). Mengembalikan null bila data siap. */
-export function Status({ error, loading, hasData, retry }: { error: string; loading: boolean; hasData: boolean; retry: () => void }) {
+export function Status({ error, loading, hasData, retry, tall }: { error: string; loading: boolean; hasData: boolean; retry: () => void; tall?: boolean }) {
   if (error) return <ErrorBox message={error} retry={retry} />;
-  if (!hasData && loading) return <Loading />;
+  if (!hasData && loading) return <Loading tall={tall} />;
   return null;
 }
 
-export function Loading({ text = "Memuat data…" }: { text?: string }) {
-  return <div className="card state" role="status"><span className="spinner" aria-hidden="true" />{text}</div>;
+/** `tall` menyisakan ruang setinggi layar untuk hasil yang panjang, supaya
+ *  isi di bawahnya tidak melompat saat data tiba (layout shift). */
+export function Loading({ text = "Memuat data…", tall }: { text?: string; tall?: boolean }) {
+  return <div className={tall ? "card state tall" : "card state"} role="status"><span className="spinner" aria-hidden="true" />{text}</div>;
 }
 
 export function ErrorBox({ message, retry }: { message: string; retry: () => void }) {

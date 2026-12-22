@@ -118,6 +118,7 @@ input[type="range"] { padding: 0; border: 0; background: none; accent-color: var
 
 /* Keadaan memuat, gagal, dan kosong */
 .state { display: flex; align-items: center; gap: var(--sp-3); color: var(--muted); }
+.state.tall { min-height: 80vh; align-items: flex-start; }
 .state.error { justify-content: space-between; flex-wrap: wrap; color: var(--ink); }
 .state.error p { margin: 0; }
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--navy); animation: spin .8s linear infinite; }

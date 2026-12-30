@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GET } from "../app/api/[...path]/route.ts";
-import { csv, points, rupiah, simulate, sum } from "../lib/calc.ts";
+import { csv, direction, points, rupiah, simulate, sum } from "../lib/calc.ts";
 import { byCode, data, groupProfiles, simulationParts } from "../lib/data.ts";
 
 const aceh = simulationParts([byCode.get("01.01")!]);
@@ -40,6 +40,26 @@ test("TC-08, TC-10: peringkat dan daerah penyebab", async () => {
   assert.ok(Math.abs(shift.change - d.change) < 1e-9);
 });
 
+test("bidang yang porsinya naik, turun, dan relatif tetap", async () => {
+  const years = (await call("overview")).body, at = (y: number) => years.find((x: any) => x.year === y).functions.map((x: any) => x.share);
+  const names = (d: string) => data.functions.filter((_, i) => direction(at(2026)[i] - at(2023)[i]) === d).map((f) => f.name);
+  assert.deepEqual(names("naik"), ["Kesehatan", "Pendidikan"]);
+  assert.deepEqual(names("turun"), ["Pelayanan Umum", "Ekonomi", "Perumahan dan Fasilitas Umum"]);
+  assert.equal(names("tetap").length, 4);
+});
+
+test("prioritas daerah: urutan, peringkat, dan jumlah per bidang", async () => {
+  const d = (await call("priorities?year=2026&function=10")).body;
+  assert.equal(d.regions.length, 546);
+  assert.equal(sum(d.functions.map((f: any) => f.topCount)), 546);
+  assert.deepEqual([d.regions[0].name, d.regions[0].shares[7].toFixed(2)], ["Kab. Maluku Tengah", "46.20"]);
+  assert.equal(d.functions[7].highest.name, d.regions[0].name);
+  const region = d.regions.find((r: any) => r.code === "01.01");
+  assert.deepEqual(region.order, [1, 10, 7]);
+  const top = (await call("priorities?year=2026&function=10&type=provinsi")).body;
+  assert.deepEqual([top.regions.length, top.regionCount, top.regions[0].name], [38, 38, "Provinsi Nusa Tenggara Timur"]);
+});
+
 test("TC-05, TC-06, TC-11: profil dan ringkasan", async () => {
   const y = (await call("regions/01.01")).body.years.at(-1);
   assert.deepEqual([y.selfReliance, y.payrollShare, y.shiftIndex].map((v) => v.toFixed(2)), ["14.93", "46.86", "4.53"]);
@@ -53,6 +73,7 @@ test("TC-22: masukan salah ditolak", async () => {
   const cases: [string, number, string][] = [
     ["shifts/ranking?year=2030", 400, "INVALID_YEAR"], ["shifts/ranking?year=2023", 400, "NOT_COMPARABLE"],
     ["shifts/ranking?year=2026&limit=99", 400, "INVALID_LIMIT"], ["shifts/drivers?year=2026&function=2", 400, "INVALID_FUNCTION"],
+    ["priorities?year=2030&function=10", 400, "INVALID_YEAR"], ["priorities?year=2026&function=2", 400, "INVALID_FUNCTION"],
     ["overview?payroll=x", 400, "INVALID_PAYROLL"], ["overview?type=x", 400, "INVALID_TYPE"], ["overview?province=99", 400, "INVALID_PROVINCE"],
     ["regions/99.99", 404, "REGION_NOT_FOUND"], ["regions/99.99/csv", 404, "REGION_NOT_FOUND"], ["simulation?scope=region", 404, "REGION_NOT_FOUND"],
     ["simulation?scope=group&id=constructor", 404, "GROUP_NOT_FOUND"], ["tidak-ada", 404, "NOT_FOUND"],
@@ -71,7 +92,8 @@ test("CSV lengkap dan aman", async () => {
 });
 
 test("kelompok dan format angka Indonesia", () => {
-  assert.deepEqual(groupProfiles("kabkota").map((g) => g.count), [321, 93, 94]);
+  assert.deepEqual(groupProfiles("kabkota").map((g) => g.count), [199, 78, 67, 164]);
+  assert.equal(data.kSelection.chosen, 4);
   assert.equal(rupiah(1249309333233996), "Rp1.249,3 triliun");
   assert.equal(rupiah(1381511332957), "Rp1,38 triliun");
   assert.equal(rupiah(-2.5e9, true), "−Rp2,5 miliar");

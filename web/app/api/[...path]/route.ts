@@ -1,5 +1,5 @@
 // Seluruh endpoint SRS bagian 6.10.
-import { FIRST_COMPARABLE_YEAR, aggregate, amounts, csv, drivers, median, shares, shiftIndex, sum, type Kind } from "../../../lib/calc.ts";
+import { FIRST_COMPARABLE_YEAR, aggregate, amounts, csv, drivers, median, priorities, shares, shiftIndex, sum, type Kind } from "../../../lib/calc.ts";
 import { BASE_YEAR, byCode, data, groupLabel, groupProfiles, simulationParts } from "../../../lib/data.ts";
 
 class ApiError extends Error {
@@ -31,11 +31,20 @@ function filtered(q: URLSearchParams) {
   return data.regions.filter((r) => (type === "semua" || r.type === type) && (province === null || r.code.startsWith(`${province}.`)));
 }
 
-function comparableYear(q: URLSearchParams) {
+function validYear(q: URLSearchParams) {
   const v = q.get("year") ?? "";
   if (!/^\d{4}$/.test(v) || !data.years.includes(Number(v))) throw bad("INVALID_YEAR", "Tahun harus 2022–2026.");
-  if (Number(v) < FIRST_COMPARABLE_YEAR) throw bad("NOT_COMPARABLE", "Perubahan sebelum 2024 tidak sebanding.");
   return Number(v);
+}
+function comparableYear(q: URLSearchParams) {
+  const year = validYear(q);
+  if (year < FIRST_COMPARABLE_YEAR) throw bad("NOT_COMPARABLE", "Perubahan sebelum 2024 tidak sebanding.");
+  return year;
+}
+function functionIndex(q: URLSearchParams) {
+  const i = data.functions.findIndex((f) => String(f.code) === q.get("function"));
+  if (i < 0) throw bad("INVALID_FUNCTION", `Kode bidang harus salah satu dari: ${data.functions.map((f) => f.code).join(", ")}.`);
+  return i;
 }
 
 function region(code: string) {
@@ -57,6 +66,28 @@ function overview(q: URLSearchParams) {
       publicServiceOther: sum(present.map((r) => r.years[year].b[0][3])), // Belanja Lainnya di Pelayanan Umum
     };
   });
+}
+
+/** Prioritas tiap daerah dan ringkasannya per bidang, urut dari porsi tertinggi pada bidang pilihan. */
+function priority(q: URLSearchParams) {
+  const year = validYear(q), payroll = withPayroll(q), at = functionIndex(q), regions = filtered(q);
+  const rows = priorities(regions, year, payroll).sort((a, b) => b.shares[at] - a.shares[at]);
+  const total = shares(aggregate(regions, year, payroll));
+  const code = (i: number) => data.functions[i].code;
+  return {
+    year, regionCount: rows.length,
+    functions: data.functions.map((f, i) => {
+      const top = rows.length ? rows.reduce((a, b) => (b.shares[i] > a.shares[i] ? b : a)) : null;
+      return {
+        ...f, share: total[i], median: median(rows.map((r) => r.shares[i])), topCount: rows.filter((r) => r.order[0] === i).length,
+        highest: top && { code: top.code, name: top.name, share: top.shares[i] },
+      };
+    }),
+    regions: rows.map((r) => ({
+      code: r.code, name: r.name, type: r.type, province: r.province,
+      shares: r.shares.map((v) => +v.toFixed(4)), order: r.order.slice(0, 3).map(code),
+    })),
+  };
 }
 
 function shifts(q: URLSearchParams) {
@@ -133,10 +164,10 @@ function handle(path: string[], q: URLSearchParams): unknown {
     return filtered(q).filter((r) => r.name.toLowerCase().includes(text)).map(brief);
   }
   if (route === "overview") return overview(q);
+  if (route === "priorities") return priority(q);
   if (route === "shifts") return shifts(q);
   if (route === "shifts/drivers") {
-    const year = comparableYear(q), i = data.functions.findIndex((f) => String(f.code) === q.get("function"));
-    if (i < 0) throw bad("INVALID_FUNCTION", `Kode bidang harus salah satu dari: ${data.functions.map((f) => f.code).join(", ")}.`);
+    const year = comparableYear(q), i = functionIndex(q);
     const all = drivers(filtered(q), year, i, withPayroll(q));
     return {
       year, function: data.functions[i], change: sum(all.map((d) => d.contribution)),

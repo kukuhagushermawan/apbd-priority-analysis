@@ -34,6 +34,17 @@ export function FunctionLegend({ functions }: { functions: Fn[] }) {
   );
 }
 
+/** Tiga bidang dengan porsi terbesar, ditulis di bawah grafik komposisi. */
+export function PriorityLine({ functions, values, label }: { functions: Fn[]; values: number[]; label: string }) {
+  const top = functions.map((f, i) => ({ ...f, value: values[i] })).sort((a, b) => b.value - a.value).slice(0, 3);
+  return (
+    <ul className="priority-line" aria-label={label}>
+      <li className="muted">{label}</li>
+      {top.map((f, i) => <li key={f.code}>{i + 1}.&nbsp;<span className="key" style={{ background: FUNCTION_COLORS[f.code] }} />{f.name}<strong>{pct(f.value)}</strong></li>)}
+    </ul>
+  );
+}
+
 class ApiFailure extends Error {}
 
 /** Mengambil JSON dari API. Data lama tetap ditampilkan selama data baru dimuat, supaya tampilan tidak berkedip. */

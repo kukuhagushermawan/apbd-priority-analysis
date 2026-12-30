@@ -4,6 +4,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import apbd_data  # noqa: E402
 import build  # noqa: E402
@@ -53,7 +55,21 @@ class TestBuild(unittest.TestCase):
 
     def test_groups(self):
         n = Counter(r["group"] for r in self.data["regions"])
-        self.assertEqual(n, {"A": 321, "B": 93, "C": 94, "rendah": 13, "sedang": 12, "tinggi": 13})
+        self.assertEqual(n, {"A": 199, "B": 78, "C": 67, "D": 164, "rendah": 13, "sedang": 12, "tinggi": 13})
+
+    def test_group_count_selection(self):
+        chosen, table = self.data["kSelection"]["chosen"], self.data["kSelection"]["table"]
+        by_k = {t["k"]: t for t in table}
+        self.assertEqual(chosen, 4)
+        # Siku kurva ada di k=3 dan k=4; k=4 dipilih karena lebih stabil
+        self.assertEqual(sorted(sorted(by_k, key=lambda k: -by_k[k]["elbow"])[:2]), [3, 4])
+        self.assertGreater(by_k[4]["stability"], by_k[3]["stability"])
+        # Peta kemiripan: kelompok C di kanan, D di atas, B di bawah, A di kiri
+        center = {g: np.mean([r["pos"] for r in self.data["regions"] if r["group"] == g], axis=0) for g in "ABCD"}
+        self.assertEqual([max(center, key=lambda g: center[g][0]), min(center, key=lambda g: center[g][0])], ["C", "A"])
+        self.assertEqual([max(center, key=lambda g: center[g][1]), min(center, key=lambda g: center[g][1])], ["D", "B"])
+        inertia = [t["inertia"] for t in table]
+        self.assertEqual(inertia, sorted(inertia, reverse=True))
 
     def test_only_known_warning(self):
         self.assertEqual(len(self.warnings), 1)

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { aggregate, drivers, kindOf, median, pct, points, rupiah, shares, shiftIndex, sum, amounts, type YearData } from "../../lib/calc.ts";
+import { aggregate, drivers, kindOf, median, priorities, pct, points, rupiah, shares, shiftIndex, sum, amounts, type YearData } from "../../lib/calc.ts";
 import { BASE_YEAR, byCode, data, groupLabel } from "../../lib/data.ts";
 import { PageHead } from "../ui.tsx";
 
@@ -19,6 +19,8 @@ const peerMedian = median(peers.map((r) => shares(amounts(r.years[BASE_YEAR], tr
 // Daerah penyebab perubahan porsi Pendidikan nasional; jumlah sumbangannya = perubahan porsi
 const eduDrivers = drivers(data.regions, BASE_YEAR, EDU, true);
 const eduChange = sum(eduDrivers.map((d) => d.contribution));
+
+const [priority] = priorities([example], BASE_YEAR, true);
 
 const medianShift = (year: number) => median(data.regions.map((r) => shiftIndex(r, year, true)).filter((v) => v !== null))!;
 const dropped = (() => {
@@ -137,6 +139,10 @@ export default function Page() {
           </Item>
           <Item title="Kontribusi Daerah terhadap Perubahan" example={<>Pendidikan nasional {BASE_YEAR} berubah {points(eduChange)}; terbesar dari {eduDrivers[0].name} ({points(eduDrivers[0].contribution)})</>}>
             Sumbangan tiap daerah terhadap naik atau turunnya porsi satu bidang. Jumlah semua sumbangan sama dengan perubahan porsinya.
+          </Item>
+          <Item title="Prioritas Utama Daerah" example={<>{example.name}: {data.functions[priority.order[0]].name}, {pct(share[priority.order[0]])} dari total belanja</>}
+            more={<p className="item-link"><Link href="/#judul-prioritas">Lihat prioritas daerah</Link></p>}>
+            Bidang dengan porsi belanja terbesar di suatu daerah. Prioritas 2 dan 3 adalah porsi terbesar berikutnya.
           </Item>
           <Item title="Pengelompokan Daerah" example={<>{example.name}: kemandirian {pct((now.s[1] / now.s[0]) * 100)}, Pelayanan Umum tanpa gaji {pct(shares(valueNoPay)[PUBLIC])}, masuk {groupLabel(example.group)}</>}
             more={<p className="item-link"><Link href="/kelompok">Lihat kelompok daerah</Link></p>}>

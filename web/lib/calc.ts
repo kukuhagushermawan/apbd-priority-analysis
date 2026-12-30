@@ -4,6 +4,7 @@ export type Kind = "provinsi" | "kabkota";
 export type YearData = { b: number[][]; s: number[] };
 export type Region = {
   code: string; name: string; province: string; type: RegionType; group: string;
+  pos?: [number, number]; // letak di peta kemiripan, hanya kabupaten dan kota
   years: Record<string, YearData>;
 };
 export type SimFunction = { code: number; name: string; amount2026: number; share2026: number; b: number; errorRange: number };
@@ -42,6 +43,11 @@ export function shiftIndex(r: Region, year: number, payroll: boolean) {
   return sum(a.map((v, i) => Math.abs(v - b[i]))) / 2;
 }
 
+// Perubahan porsi di bawah batas ini disebut relatif tetap (dalam poin)
+export const STABLE_LIMIT = 0.5;
+export type Direction = "naik" | "tetap" | "turun";
+export const direction = (change: number): Direction => (Math.abs(change) < STABLE_LIMIT ? "tetap" : change > 0 ? "naik" : "turun");
+
 /** Sumbangan tiap daerah terhadap perubahan porsi; jumlahnya sama dengan perubahan porsi (SRS 5.3). */
 export function drivers(regions: Region[], year: number, index: number, payroll: boolean) {
   const now = sum(aggregate(regions, year, payroll)), before = sum(aggregate(regions, year - 1, payroll));
@@ -57,6 +63,14 @@ export function drivers(regions: Region[], year: number, index: number, payroll:
 export function median(v: number[]) {
   const s = [...v].sort((a, b) => a - b), m = s.length >> 1;
   return s.length === 0 ? null : s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+/** Prioritas belanja tiap daerah pada satu tahun: `order` = urutan bidang dari porsi terbesar. */
+export function priorities(regions: Region[], year: number, payroll: boolean) {
+  return regions.filter((r) => r.years[year]).map((r) => {
+    const s = shares(amounts(r.years[year], payroll));
+    return { code: r.code, name: r.name, type: r.type, province: r.province, shares: s, order: s.map((_, i) => i).sort((a, b) => s[b] - s[a]) };
+  });
 }
 
 /** Skenario 2027 (SRS 5.3). growth: -0.1 berarti total turun 10%. */

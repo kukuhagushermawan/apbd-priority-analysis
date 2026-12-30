@@ -9,6 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+from sklearn.metrics import adjusted_rand_score, silhouette_score
 from sklearn.preprocessing import StandardScaler
 
 from apbd_data import ACCOUNTS, FILES, FUNCTIONS, RAW, TYPES, load
@@ -17,8 +19,8 @@ OUT = Path(__file__).resolve().parents[1] / "web" / "data" / "apbd.json"
 BASE = 2026
 TRAIN = [2024, 2025, 2026]  # 2022->2023 tidak sebanding (SRS 5.3)
 GROUP_NAMES = {
-    "A": "Pelayanan umum dan kesehatan dominan", "B": "Ekonomi dan perumahan dominan",
-    "C": "Kemandirian tinggi", "rendah": "Kemandirian rendah", "sedang": "Kemandirian sedang",
+    "A": "Pelayanan umum dominan", "B": "Ekonomi dan perumahan menonjol",
+    "C": "Kemandirian tinggi", "D": "Kesehatan menonjol", "rendah": "Kemandirian rendah", "sedang": "Kemandirian sedang",
     "tinggi": "Kemandirian tinggi",
 }
 
@@ -80,27 +82,60 @@ def build_response(table):
     return out, tests, bool(passed)
 
 
+def choose_k(x, k_max=10, repeats=30):
+    """Memilih jumlah kelompok: elbow menyaring calon, kestabilan menentukan pilihan akhir."""
+    fits = {k: KMeans(k, n_init=10, random_state=42).fit(x) for k in range(1, k_max + 1)}
+    first, last = fits[1].inertia_, fits[k_max].inertia_
+    table = []
+    for k, fit in fits.items():
+        # Jarak kurva inersia ke garis lurus antara k=1 dan k=k_max; titik terjauh adalah siku
+        distance = (1 - (k - 1) / (k_max - 1) - (fit.inertia_ - last) / (first - last)) / 2 ** 0.5
+        again = [KMeans(k, n_init=10, random_state=s).fit_predict(x) for s in range(repeats)] if k > 1 else []
+        table.append({
+            "k": k, "inertia": round(float(fit.inertia_), 2), "elbow": round(float(distance), 4),
+            "silhouette": round(float(silhouette_score(x, fit.labels_)), 4) if k > 1 else None,
+            "stability": round(float(np.mean([adjusted_rand_score(fit.labels_, a) for a in again])), 4) if k > 1 else None,
+        })
+    peak = max(t["elbow"] for t in table)
+    candidates = [t for t in table if t["elbow"] >= 0.95 * peak]
+    return max(candidates, key=lambda t: t["stability"])["k"], table
+
+
+def similarity_map(x):
+    """Peta dua sumbu (PCA) dari semua ukuran, supaya jarak antartitik mencerminkan kemiripan pola."""
+    pca = PCA(2).fit(x)
+    # Tanda sumbu PCA bebas, jadi dikunci: kanan = lebih mandiri, atas = porsi Kesehatan lebih besar
+    sign = np.sign([pca.components_[0][9], pca.components_[1][5]])
+    return pca.transform(x) * sign, float(pca.explained_variance_ratio_.sum() * 100)
+
+
 def build_groups(budget, summary):
     s = shares(function_table(budget, payroll=False)).loc[BASE]
     a = summary[summary.year == BASE].set_index("region")
     selfrel = a["41"] / a["4"] * 100
     kab = [r for r in s.index if kind(r) == "kabkota"]
     x = StandardScaler().fit_transform(np.c_[s.loc[kab], selfrel.loc[kab]])
-    label = pd.Series(KMeans(3, n_init=10, random_state=42).fit_predict(x), index=kab)
+    k, k_table = choose_k(x)
+    if k != 4:
+        raise ValueError(f"Jumlah kelompok terpilih {k}, sedangkan GROUP_NAMES ditulis untuk 4 kelompok. Periksa kembali nama kelompok.")
+    label = pd.Series(KMeans(k, n_init=10, random_state=42).fit_predict(x), index=kab)
     # Nomor kelompok bisa tertukar antar-run, jadi huruf ditentukan dari profilnya
     c = selfrel.loc[kab].groupby(label).mean().idxmax()
     b = s.loc[kab, 4].groupby(label).mean().drop(c).idxmax()
-    groups = label.map(lambda v: "C" if v == c else "B" if v == b else "A")
+    d = s.loc[kab, 7].groupby(label).mean().drop([c, b]).idxmax()
+    groups = label.map(lambda v: {c: "C", b: "B", d: "D"}.get(v, "A"))
     prov = selfrel[[r for r in s.index if kind(r) == "provinsi"]]
     levels = pd.qcut(prov, 3, labels=["rendah", "sedang", "tinggi"]).astype(str)
-    return pd.concat([levels, groups]).to_dict()
+    points, explained = similarity_map(x)
+    position = {r: [round(float(v), 3) for v in p] for r, p in zip(kab, points)}
+    return pd.concat([levels, groups]).to_dict(), {"chosen": k, "table": k_table, "mapShare": round(explained, 1)}, position
 
 
 def build(raw=RAW):
     budget, summary, names, sources, warnings = load(raw)
     table = function_table(budget)
     response, tests, passed = build_response(table)
-    groups = build_groups(budget, summary)
+    groups, k_selection, position = build_groups(budget, summary)
     amounts = budget.sort_values(["year", "region", "function", "type"]).groupby(["region", "year"]).amount
     acc = summary.set_index(["region", "year"])[ACCOUNTS]  # urutan isi "s" di apbd.json
     regions = []
@@ -114,13 +149,13 @@ def build(raw=RAW):
         regions.append({
             "code": code, "name": names[code], "province": names[code[:2] + ".00"].removeprefix("Provinsi "),
             "type": {"Provinsi": "provinsi", "Kab.": "kabupaten", "Kota": "kota"}[word],
-            "group": groups[code], "years": years,
+            "group": groups[code], **({"pos": position[code]} if code in position else {}), "years": years,
         })
     for s in sources:
         s["sha256"] = hashlib.sha256((Path(raw) / str(s["year"]) / s["file"]).read_bytes()).hexdigest()
     return {
         "years": list(FILES), "functions": [{"code": c, "name": n} for c, n in FUNCTIONS.items()], "types": TYPES,
-        "sources": sources, "groupNames": GROUP_NAMES, "response": response, "backtest": tests,
+        "sources": sources, "groupNames": GROUP_NAMES, "kSelection": k_selection, "response": response, "backtest": tests,
         "modelPassed": passed, "regions": regions,
     }, warnings
 
@@ -131,6 +166,7 @@ if __name__ == "__main__":
         print("PERINGATAN:", w)
     for t in data["backtest"]:
         print(f"backtest {t['kind']} {t['year']}: porsi tetap {t['noChange']:.3f}, model {t['model']:.3f}")
+    print("jumlah kelompok terpilih:", data["kSelection"]["chosen"])
     print("aturan rilis model:", "LULUS" if data["modelPassed"] else "GAGAL, memakai porsi tetap")
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_suffix(".tmp")

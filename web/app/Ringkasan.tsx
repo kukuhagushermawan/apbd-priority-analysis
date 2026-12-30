@@ -2,12 +2,13 @@
 // Halaman 1: Ringkasan & Tren (SRS 6.3).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FIRST_COMPARABLE_YEAR, pct, points, rupiah } from "../lib/calc.ts";
+import { FIRST_COMPARABLE_YEAR, STABLE_LIMIT, direction, pct, points, rupiah, type Direction } from "../lib/calc.ts";
 import { apiQuery, countByType, countMatching, filterQuery, type FilterValue, type RegionKey } from "./filters.ts";
 import { Filters, type FilterOptions } from "./Filters.tsx";
 import { Icon } from "./icons.tsx";
 import type { Transfer } from "./options.ts";
-import { Empty, FUNCTION_COLORS, FunctionLegend, Section, SharesTable, StackedShares, Status, TrendLine, useApi } from "./shared.tsx";
+import { Prioritas } from "./Prioritas.tsx";
+import { Empty, FUNCTION_COLORS, FunctionLegend, PriorityLine, Section, SharesTable, StackedShares, Status, TrendLine, useApi } from "./shared.tsx";
 import { Delta, Kpi, Term } from "./ui.tsx";
 import { setQuery } from "./url.ts";
 
@@ -32,7 +33,7 @@ export function Ringkasan({ initial, options, regionKeys, transfers }: {
         ? <Empty>Tidak ada daerah yang cocok dengan pilihan ini. Ubah jenis daerah atau provinsi.</Empty>
         : <>
             <Status error={api.error} loading={api.loading} hasData={!!api.data} retry={api.retry} />
-            {api.data && !api.error && <div aria-busy={api.loading} style={{ opacity: api.loading ? 0.6 : 1 }}><Hasil years={api.data} f={f} options={options} transfer={transfers[f.year]} regionKeys={regionKeys} /></div>}
+            {api.data && !api.error && <div aria-busy={api.loading} style={{ opacity: api.loading ? 0.6 : 1 }}><Hasil years={api.data} f={f} options={options} transfer={transfers[f.year]} regionKeys={regionKeys} onPick={(fn) => setF({ ...f, fn })} /></div>}
           </>}
     </>
   );
@@ -40,8 +41,8 @@ export function Ringkasan({ initial, options, regionKeys, transfers }: {
 
 const PUBLIC_SERVICE = 1;
 
-function Hasil({ years, f, options, transfer, regionKeys }: {
-  years: Year[]; f: FilterValue; options: FilterOptions; transfer: Transfer; regionKeys: RegionKey[];
+function Hasil({ years, f, options, transfer, regionKeys, onPick }: {
+  years: Year[]; f: FilterValue; options: FilterOptions; transfer: Transfer; regionKeys: RegionKey[]; onPick: (fn: number) => void;
 }) {
   const present = years.filter((y) => y.regionCount > 0);
   const cur = years.find((y) => y.year === f.year), prev = years.find((y) => y.year === f.year - 1);
@@ -75,7 +76,7 @@ function Hasil({ years, f, options, transfer, regionKeys }: {
           detail={growth === null ? "Tahun pertama data" : <><Delta value={growth} text={`${growth >= 0 ? "+" : "−"}${pct(Math.abs(growth))}`} /> dari {f.year - 1}</>} />
         <Kpi label={`Jumlah daerah ${f.year}`} value={cur.regionCount.toLocaleString("id-ID")}
           detail={[["provinsi", "provinsi"], ["kabupaten", "kab."], ["kota", "kota"]].filter(([k]) => counts[k as keyof typeof counts] > 0).map(([k, n]) => `${counts[k as keyof typeof counts]} ${n}`).join(" · ")} />
-        <Kpi label={<><Term k="porsi">Porsi</Term> terbesar {f.year}</>} value={`${largest.name} ${pct(largest.share)}`} small detail={`dari total belanja${suffix}`} />
+        <Kpi label={<><Term k="prioritas">Prioritas utama</Term> {f.year}</>} value={`${largest.name} ${pct(largest.share)}`} small detail={`Porsi terbesar dari total belanja${suffix}`} />
         <Kpi label={`Porsi ${fnName} ${f.year}`} value={pct(picked.share)} detail={pickedChange} />
       </div>
 
@@ -86,6 +87,7 @@ function Hasil({ years, f, options, transfer, regionKeys }: {
               label="Grafik batang bertumpuk porsi sembilan bidang per tahun. Angka lengkap ada di tabel di bawahnya." />
             <FunctionLegend functions={options.functions} />
           </div>
+          <PriorityLine functions={options.functions} values={cur.functions.map((x) => x.share)} label={`Urutan prioritas ${f.year}:`} />
           <details>
             <summary>Tampilkan tabel data</summary>
             <SharesTable rows={rows} functions={options.functions} caption="Porsi belanja tiap bidang per tahun" />
@@ -108,6 +110,10 @@ function Hasil({ years, f, options, transfer, regionKeys }: {
         </Section>
       </div>
 
+      <ShareChanges years={present} suffix={suffix} />
+
+      {cur.regionCount > 1 && <Prioritas f={f} firstFunction={options.functions[0].code} suffix={suffix} onPick={onPick} />}
+
       <div className="grid-2">
         <Section id="judul-catatan" title="Catatan Interpretasi Data">
           <ul className="notes">
@@ -128,5 +134,39 @@ function Hasil({ years, f, options, transfer, regionKeys }: {
         </section>
       </div>
     </>
+  );
+}
+
+const DIRECTIONS: [Direction, string][] = [["naik", "Porsi naik"], ["turun", "Porsi turun"], ["tetap", "Relatif tetap"]];
+
+/** Bidang yang porsinya naik, turun, atau relatif tetap sejak 2023, tahun pertama dengan klasifikasi yang sama. */
+function ShareChanges({ years, suffix }: { years: Year[]; suffix: string }) {
+  const first = years.find((y) => y.year === FIRST_COMPARABLE_YEAR - 1), last = years.at(-1)!;
+  if (!first || last.year === first.year) return null;
+  const rows = last.functions.map((x, i) => ({ ...x, from: first.functions[i].share, change: x.share - first.functions[i].share }))
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+  return (
+    <Section id="judul-perubahan" title={`Bidang yang Porsinya Naik, Turun, dan Relatif Tetap, ${first.year}–${last.year}${suffix}`}
+      sub={`Dihitung dari ${first.year} karena klasifikasi bidang pada 2022 berbeda. Relatif tetap berarti berubah kurang dari ${String(STABLE_LIMIT).replace(".", ",")} poin.`}>
+      <div className="changes">
+        {DIRECTIONS.map(([key, name]) => {
+          const list = rows.filter((x) => direction(x.change) === key);
+          return (
+            <div key={key}>
+              <h3>{name} <span className="muted">({list.length} bidang)</span></h3>
+              {list.length === 0 ? <p className="muted">Tidak ada.</p> : (
+                <ul>{list.map((x) => (
+                  <li key={x.code}>
+                    <span><span className="key" style={{ background: FUNCTION_COLORS[x.code] }} />{x.name}</span>
+                    <strong>{points(x.change)}</strong>
+                    <span className="muted">{pct(x.from)} → {pct(x.share)}</span>
+                  </li>
+                ))}</ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Section>
   );
 }

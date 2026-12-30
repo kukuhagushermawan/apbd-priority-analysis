@@ -57,6 +57,7 @@ export function Badge({ children }: { children: ReactNode }) {
 export const TERMS = {
   apbd: "Anggaran Pendapatan dan Belanja Daerah: rencana keuangan tahunan pemerintah daerah.",
   porsi: "Bagian anggaran untuk satu bidang dari total belanja daerah, dalam persen.",
+  prioritas: "Bidang dengan porsi belanja terbesar di suatu daerah.",
   poin: "Poin persentase: selisih dua persentase. Dari 20% menjadi 23% berarti naik 3 poin.",
   indeks: "Persentase anggaran yang berpindah antarbidang dibanding tahun sebelumnya. Nilai 10 berarti sekitar 10% anggaran berpindah.",
   kemandirian: "Pendapatan asli daerah (pajak dan retribusi) dibagi total pendapatan. Makin tinggi, makin sedikit bergantung pada dana transfer.",

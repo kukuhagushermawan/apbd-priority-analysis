@@ -51,11 +51,11 @@ bagian atas langsung membuka profil daerah yang dicari.
 
 | Halaman | Alamat | Isi |
 |---|---|---|
-| Ringkasan & Tren | `/` | Filter tahun, jenis daerah, provinsi, dan bidang; empat indikator utama; grafik komposisi belanja sembilan bidang; tren porsi bidang terpilih dibanding Pelayanan Umum; catatan interpretasi data |
+| Ringkasan & Tren | `/` | Filter tahun, jenis daerah, provinsi, dan bidang; empat indikator utama; grafik komposisi belanja sembilan bidang; tren porsi bidang terpilih dibanding Pelayanan Umum; bidang yang porsinya naik, turun, dan relatif tetap sejak 2023; prioritas utama setiap daerah, peringkat daerah per bidang, dan daerah dengan porsi tertinggi di setiap bidang; catatan interpretasi data |
 | Deteksi Pergeseran | `/pergeseran` | Matriks perubahan porsi per bidang dan tahun; daerah yang paling menaikkan dan menurunkan porsi; perubahan nominal per bidang; sepuluh daerah dengan indeks pergeseran tertinggi |
 | Profil Daerah | `/profil/[kode]` | Total belanja, porsi belanja pegawai, kemandirian keuangan, dan kelompok daerah; komposisi lima tahun; perbandingan dengan nilai tengah daerah sejenis; belanja per bidang dan jenis belanja; unduhan CSV |
 | Perbandingan | `/perbandingan` | Dua sampai empat daerah pada tahun yang sama, dalam porsi atau rupiah, beserta tabel selisih porsi terhadap daerah pertama |
-| Kelompok Daerah | `/kelompok` | Diagram sebar kemandirian keuangan dan porsi belanja nongaji, profil rata-rata tiap kelompok, dan daftar anggota |
+| Kelompok Daerah | `/kelompok` | Peta kemiripan pola anggaran (sebaran kemandirian untuk provinsi), profil rata-rata tiap kelompok, dan daftar anggota |
 | Simulasi 2027 | `/simulasi` | Penggeser perubahan total belanja −30% sampai +20% untuk seluruh daerah, satu kelompok, atau satu daerah; porsi 2026 dan skenario 2027; nominal per bidang; metode dan keterbatasannya |
 | Metodologi | `/metodologi` | Catatan interpretasi data, definisi dan rumus indikator dengan contoh hitungan, sumber dan validasi data, serta struktur berkas CSV |
 
@@ -78,15 +78,22 @@ setelah proses selesai, sehingga tidak pernah setengah jadi.
 |---|---|
 | Porsi belanja | Anggaran satu bidang ÷ total belanja daerah × 100. Untuk gabungan daerah, rupiah dijumlahkan dulu, baru dibagi |
 | Porsi tanpa gaji | Sama seperti porsi belanja, tetapi belanja pegawai dikeluarkan dari bidang dan total |
+| Prioritas utama | Bidang dengan porsi terbesar di suatu daerah |
 | Perubahan porsi | Porsi tahun ini − porsi tahun lalu, dalam poin persentase |
 | Indeks pergeseran | Setengah dari jumlah nilai mutlak perubahan porsi sembilan bidang; kira-kira persen anggaran yang berpindah antarbidang |
 | Kemandirian keuangan | Pendapatan asli daerah ÷ total pendapatan daerah × 100 |
 | Daerah penyebab | Sumbangan tiap daerah terhadap perubahan porsi satu bidang; jumlah semua sumbangan sama dengan perubahan porsinya |
 
-**Kelompok daerah.** Kabupaten dan kota dikelompokkan dengan k-means (3 kelompok, 10 kali mulai, bilangan acak 42)
+**Kelompok daerah.** Kabupaten dan kota dikelompokkan dengan k-means (4 kelompok, 10 kali mulai, bilangan acak 42)
 dari sembilan porsi tanpa gaji dan kemandirian keuangan 2026 yang dibakukan. Provinsi dibagi menjadi tiga tingkat
 kemandirian karena k-means tidak stabil untuk 38 daerah. Kelompok menunjukkan pola anggaran yang mirip, bukan
 kategori resmi.
+
+**Jumlah kelompok (k).** Metode elbow membandingkan inersia untuk k = 1 sampai 10. Siku kurva berada di k = 3 dan k = 4
+dengan jarak yang hampir sama. Dari kedua calon dipilih k = 4 karena sedikit lebih stabil saat perhitungan diulang 30 kali
+(indeks Rand terkoreksi 0,96 dibanding 0,95). Silhouette k = 4 lebih rendah (0,14 dibanding 0,27), jadi batas
+antarkelompok tidak tegas. Peta kemiripan di halaman Kelompok Daerah meringkas 10 ukuran menjadi dua sumbu dengan
+analisis komponen utama (PCA); peta hanya untuk tampilan dan tidak mengubah hasil pengelompokan.
 
 **Simulasi 2027.** Dari perubahan anggaran 2024–2026 dihitung respons `b` tiap bidang terhadap perubahan total
 belanja, terpisah untuk provinsi dan kabupaten/kota. Skenario dihitung di browser:
@@ -134,6 +141,7 @@ Semua endpoint hanya membaca data. Parameter bersama: `year`, `type` (`semua`, `
 | `GET /api/meta` | Tahun, bidang, jenis belanja, dan daftar provinsi |
 | `GET /api/regions?q=` | Pencarian daerah menurut nama |
 | `GET /api/overview` | Porsi dan total per tahun untuk Ringkasan |
+| `GET /api/priorities?year=&function=` | Prioritas tiap daerah dan peringkat menurut porsi satu bidang |
 | `GET /api/shifts` | Perubahan porsi per bidang dan tahun |
 | `GET /api/shifts/drivers?function=` | Daerah penyebab perubahan porsi satu bidang |
 | `GET /api/shifts/ranking?limit=` | Daerah dengan indeks pergeseran tertinggi |
@@ -181,8 +189,8 @@ cd web && npm test && npm run build           # uji web dan build
 
 Uji Python memeriksa pemetaan kode Papua, akun gaji 2022, kolom `Grand Total`, nama terbaru, desimal, tanggal cetak,
 penolakan daerah atau akun ganda dan bidang tak dikenal, kecocokan total dengan ringkasan, porsi dan indeks
-pergeseran, aturan rilis model, kelompok daerah, serta kecocokan setiap angka di `web/data/apbd.json` dengan berkas
-mentah. Uji web memeriksa skenario simulasi, porsi yang selalu 100%, peringkat dan daerah penyebab, profil dan
+pergeseran, aturan rilis model, kelompok daerah dan pemilihan jumlahnya, serta kecocokan setiap angka di `web/data/apbd.json` dengan berkas
+mentah. Uji web memeriksa skenario simulasi, porsi yang selalu 100%, prioritas daerah, peringkat dan daerah penyebab, profil dan
 ringkasan, penolakan masukan salah, isi CSV, format angka Indonesia, dan pencarian nama daerah.
 
 GitHub Actions menjalankan uji Python serta uji dan build web pada setiap push ke `main` dan setiap pull request.
